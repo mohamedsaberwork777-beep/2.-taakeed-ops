@@ -1,6 +1,6 @@
 {
   "version": "2.2.1-taakeed-ops-1ac06-online",
-  "executed_at_utc": "2026-12-29T21:01:04Z",
+  "executed_at_utc": "2026-12-29T22:40:31Z",
   "test_classification_note": "Python suite runs unit and simulated_integration tests only. Real Firebase Emulator rules tests are in firebase/tests/firestore.rules.test.mjs and require Node.js + Firebase CLI.",
   "tests": [
     {
@@ -49,7 +49,7 @@
       "test": "8. Fixed Secret Scanner Scans All Project Areas (Frontend, Android, Firebase, Migration)",
       "classification": "unit",
       "status": "PASS",
-      "detail": "scanned=85, areas={'frontend': 9, 'android': 17, 'firebase': 5, 'migration': 1, 'other': 53}, leaks=0"
+      "detail": "scanned=86, areas={'frontend': 9, 'android': 18, 'firebase': 5, 'migration': 1, 'other': 53}, leaks=0"
     },
     {
       "test": "9. Secret Scanner Verified Under /mnt/data/ Parent Path & Detects Planted Leak",

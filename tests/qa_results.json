@@ -1,6 +1,6 @@
 {
   "version": "1.2.0",
-  "executed_at_utc": "2026-12-29T21:01:07Z",
+  "executed_at_utc": "2026-12-29T22:40:34Z",
   "suites": [
     {
       "suite": "A-Auth",
@@ -132,7 +132,7 @@
       "suite": "E-Reports",
       "test": "Binary PDF report & XLSX orders export valid",
       "status": "PASS",
-      "detail": "pdf=1760B, xlsx=5605B"
+      "detail": "pdf=1761B, xlsx=5608B"
     },
     {
       "suite": "F-Sync",
@@ -156,7 +156,7 @@
       "suite": "F-Sync",
       "test": "Column drift + FK-linked sync_logs + Conflict Center + 429 Backoff",
       "status": "PASS",
-      "detail": "logs=3, conflicts=1, backoff=2.49s"
+      "detail": "logs=3, conflicts=1, backoff=2.25s"
     },
     {
       "suite": "F-Sync",
@@ -192,7 +192,7 @@
       "suite": "G-Security",
       "test": "Pre-GitHub Secret & Real-Customer-Data Scanner clean (0 leaks)",
       "status": "PASS",
-      "detail": "scanned=85, leaks=0"
+      "detail": "scanned=86, leaks=0"
     },
     {
       "suite": "H-Backup",
@@ -210,13 +210,13 @@
       "suite": "H-LiveHTTP",
       "test": "Live HTTP server serves /api/health (with DB metadata) & RTL Web App",
       "status": "PASS",
-      "detail": "port=40414, engine=sqlite"
+      "detail": "port=50396, engine=sqlite"
     },
     {
       "suite": "I-Performance",
       "test": "50,000 orders report computes accurately in < 500ms",
       "status": "PASS",
-      "detail": "report=403.19ms, filter=49.11ms, search=112.48ms, db=45.73MB, ram=35.41MB"
+      "detail": "report=325.86ms, filter=53.25ms, search=119.46ms, db=45.73MB, ram=35.42MB"
     },
     {
       "suite": "J-Railway",
@@ -275,21 +275,21 @@
   ],
   "benchmarks": {
     "1000": {
-      "insert_batch_ms": 278.4,
-      "filtered_list_ms": 9.61,
-      "search_ms": 4.7,
-      "full_report_ms": 7.63,
+      "insert_batch_ms": 227.0,
+      "filtered_list_ms": 8.58,
+      "search_ms": 4.39,
+      "full_report_ms": 7.86,
       "db_size_mb": 1.31,
-      "peak_ram_mb": 1.07,
+      "peak_ram_mb": 1.08,
       "report_total_verified": 1000,
       "filtered_page_len": 50,
       "search_hits": 1
     },
     "10000": {
-      "insert_batch_ms": 2435.4,
-      "filtered_list_ms": 9.22,
-      "search_ms": 21.09,
-      "full_report_ms": 58.46,
+      "insert_batch_ms": 2229.8,
+      "filtered_list_ms": 12.21,
+      "search_ms": 23.12,
+      "full_report_ms": 50.7,
       "db_size_mb": 9.48,
       "peak_ram_mb": 8.25,
       "report_total_verified": 10000,
@@ -297,19 +297,19 @@
       "search_hits": 1
     },
     "50000": {
-      "insert_batch_ms": 11123.9,
-      "filtered_list_ms": 49.11,
-      "search_ms": 112.48,
-      "full_report_ms": 403.19,
+      "insert_batch_ms": 10554.9,
+      "filtered_list_ms": 53.25,
+      "search_ms": 119.46,
+      "full_report_ms": 325.86,
       "db_size_mb": 45.73,
-      "peak_ram_mb": 35.41,
+      "peak_ram_mb": 35.42,
       "report_total_verified": 50000,
       "filtered_page_len": 50,
       "search_hits": 1
     }
   },
   "secret_scan": {
-    "files_scanned": 85,
+    "files_scanned": 86,
     "leaks_found": []
   },
   "passed": 45,

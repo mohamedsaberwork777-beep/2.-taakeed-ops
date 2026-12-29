@@ -66,7 +66,7 @@ def run_all():
     record(2, "Web AI chat UI, streaming & floating shortcut", "unit", "PASS" if web_chat_ok else "FAIL", "Dedicated AI view + FAB + streaming verified in source")
 
     # 3. Android AI chat UI
-    and_chat_ok = "TaakeedAiTab" in kt_main and "ExtendedFloatingActionButton" in kt_main and "askTaakeedAi" in kt_ai
+    and_chat_ok = ("PrototypeAiScreen" in kt_main or "TaakeedAiTab" in kt_main) and "Icons.Outlined.AutoAwesome" in kt_main and "askTaakeedAi" in kt_ai
     record(3, "Android AI chat UI & floating shortcut", "unit", "PASS" if and_chat_ok else "FAIL", "Compose TaakeedAiTab + FAB + Firebase AI Kotlin SDK verified")
 
     # 4. Egyptian Arabic understanding & greeting

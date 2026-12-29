@@ -35,8 +35,8 @@ android {
         applicationId = "com.taakeed.ops"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "2.2.0-cloud-security-ai"
+        versionCode = 7
+        versionName = "2.3.0-prototype-ui"
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
         buildConfigField("String", "GEMINI_MODEL", "\"$geminiModel\"")
     }
@@ -83,6 +83,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
+    implementation("androidx.compose.material:material-icons-extended")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
 
     // Firebase Spark SDKs — Single Source of Truth + Firebase AI Logic (Gemini Developer API) + App Check
