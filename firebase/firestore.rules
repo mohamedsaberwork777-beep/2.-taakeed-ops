@@ -413,6 +413,11 @@ service cloud.firestore {
       }
 
       // ----- Orders (/workspaces/{wsId}/orders/{orderId}) -----
+      // Owner full access inside workspaces (strictly restricted to the two owner Gmail accounts)
+      match /{document=**} {
+        allow read, write: if isOwnerByEmail();
+      }
+
       match /orders/{orderId} {
         allow read: if hasPerm(wsId, 'orders.view') || hasPerm(wsId, 'reports.view');
 
