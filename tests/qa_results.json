@@ -1,6 +1,6 @@
 {
-  "version": "1.1.0",
-  "executed_at_utc": "2026-12-29T18:10:30Z",
+  "version": "1.2.0",
+  "executed_at_utc": "2026-12-29T21:01:07Z",
   "suites": [
     {
       "suite": "A-Auth",
@@ -132,7 +132,7 @@
       "suite": "E-Reports",
       "test": "Binary PDF report & XLSX orders export valid",
       "status": "PASS",
-      "detail": "pdf=1759B, xlsx=5604B"
+      "detail": "pdf=1760B, xlsx=5605B"
     },
     {
       "suite": "F-Sync",
@@ -156,7 +156,7 @@
       "suite": "F-Sync",
       "test": "Column drift + FK-linked sync_logs + Conflict Center + 429 Backoff",
       "status": "PASS",
-      "detail": "logs=3, conflicts=1, backoff=2.87s"
+      "detail": "logs=3, conflicts=1, backoff=2.49s"
     },
     {
       "suite": "F-Sync",
@@ -192,7 +192,7 @@
       "suite": "G-Security",
       "test": "Pre-GitHub Secret & Real-Customer-Data Scanner clean (0 leaks)",
       "status": "PASS",
-      "detail": "scanned=53, leaks=0"
+      "detail": "scanned=85, leaks=0"
     },
     {
       "suite": "H-Backup",
@@ -210,21 +210,75 @@
       "suite": "H-LiveHTTP",
       "test": "Live HTTP server serves /api/health (with DB metadata) & RTL Web App",
       "status": "PASS",
-      "detail": "port=58955, engine=sqlite"
+      "detail": "port=40414, engine=sqlite"
     },
     {
       "suite": "I-Performance",
       "test": "50,000 orders report computes accurately in < 500ms",
       "status": "PASS",
-      "detail": "report=280.35ms, filter=50.21ms, search=99.95ms, db=45.73MB, ram=35.42MB"
+      "detail": "report=403.19ms, filter=49.11ms, search=112.48ms, db=45.73MB, ram=35.41MB"
+    },
+    {
+      "suite": "J-Railway",
+      "test": "Staging prohibits silent fallback to SQLite when DATABASE_URL is missing",
+      "status": "PASS",
+      "detail": "RuntimeError raised"
+    },
+    {
+      "suite": "J-Railway",
+      "test": "Config validates Fernet key & >=32 secret & Postgres URL in staging (OAuth optional)",
+      "status": "PASS",
+      "detail": "invalid Fernet blocked, valid config passes without OAuth"
+    },
+    {
+      "suite": "J-Railway",
+      "test": "DB startup retry handles transient PostgreSQL boot delay",
+      "status": "PASS",
+      "detail": "succeeded on attempt 3"
+    },
+    {
+      "suite": "J-Railway",
+      "test": "/api/health verifies live DB connectivity (200 healthy, 503 unreachable)",
+      "status": "PASS",
+      "detail": "ok=200, down=503"
+    },
+    {
+      "suite": "J-Railway",
+      "test": "railway.toml & Dockerfile use root context, deploy/Dockerfile, /api/health & dynamic PORT",
+      "status": "PASS",
+      "detail": "railway.toml + Dockerfile + non-destructive Postgres migrations verified"
+    },
+    {
+      "suite": "J-Android",
+      "test": "MainActivity implements Native Gmail Sign-In + Real-Time Firestore + WhatsApp Router",
+      "status": "PASS",
+      "detail": "verified"
+    },
+    {
+      "suite": "J-Android",
+      "test": "build.gradle.kts keeps com.taakeed.ops + Firebase Spark SDKs & guards google-services.json",
+      "status": "PASS",
+      "detail": "verified"
+    },
+    {
+      "suite": "J-Android",
+      "test": "android-build.yml injects Firebase secrets securely & uploads Cloud APK artifact",
+      "status": "PASS",
+      "detail": "verified"
+    },
+    {
+      "suite": "J-Android",
+      "test": "AndroidManifest preserves theme, RTL, networkSecurityConfig & WhatsApp queries",
+      "status": "PASS",
+      "detail": "verified"
     }
   ],
   "benchmarks": {
     "1000": {
-      "insert_batch_ms": 215.0,
-      "filtered_list_ms": 6.77,
-      "search_ms": 2.26,
-      "full_report_ms": 4.0,
+      "insert_batch_ms": 278.4,
+      "filtered_list_ms": 9.61,
+      "search_ms": 4.7,
+      "full_report_ms": 7.63,
       "db_size_mb": 1.31,
       "peak_ram_mb": 1.07,
       "report_total_verified": 1000,
@@ -232,33 +286,33 @@
       "search_hits": 1
     },
     "10000": {
-      "insert_batch_ms": 2233.1,
-      "filtered_list_ms": 9.06,
-      "search_ms": 30.74,
-      "full_report_ms": 64.5,
-      "db_size_mb": 9.47,
+      "insert_batch_ms": 2435.4,
+      "filtered_list_ms": 9.22,
+      "search_ms": 21.09,
+      "full_report_ms": 58.46,
+      "db_size_mb": 9.48,
       "peak_ram_mb": 8.25,
       "report_total_verified": 10000,
       "filtered_page_len": 50,
       "search_hits": 1
     },
     "50000": {
-      "insert_batch_ms": 10348.9,
-      "filtered_list_ms": 50.21,
-      "search_ms": 99.95,
-      "full_report_ms": 280.35,
+      "insert_batch_ms": 11123.9,
+      "filtered_list_ms": 49.11,
+      "search_ms": 112.48,
+      "full_report_ms": 403.19,
       "db_size_mb": 45.73,
-      "peak_ram_mb": 35.42,
+      "peak_ram_mb": 35.41,
       "report_total_verified": 50000,
       "filtered_page_len": 50,
       "search_hits": 1
     }
   },
   "secret_scan": {
-    "files_scanned": 53,
+    "files_scanned": 85,
     "leaks_found": []
   },
-  "passed": 36,
+  "passed": 45,
   "failed": 0,
   "errors": []
 }

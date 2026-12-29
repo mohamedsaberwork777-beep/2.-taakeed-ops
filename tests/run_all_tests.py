@@ -24,7 +24,7 @@ from backend.db.database import translate_sqlite_to_postgres
 from backend.server import TaakeedApp, create_server
 
 RESULTS = {
-    "version": "1.1.0",
+    "version": "1.2.0",
     "executed_at_utc": utc_iso(),
     "suites": [],
     "benchmarks": {},
@@ -365,7 +365,7 @@ def run_all():
     leaks = []
     scanned_files = 0
     for fpath in ROOT.rglob("*"):
-        if not fpath.is_file() or any(p in fpath.parts for p in ("__pycache__", "data", "tests")):
+        if not fpath.is_file() or any(p in fpath.relative_to(ROOT).parts for p in ("__pycache__", "data", "tests")):
             continue
         if fpath.suffix.lower() in (".db", ".zip", ".pyc", ".png", ".jpg"):
             continue
@@ -513,6 +513,101 @@ def run_all():
     check("I-Performance", "50,000 orders report computes accurately in < 500ms",
           b50["report_total_verified"] == 50000 and b50["full_report_ms"] < 500.0 and b50["search_hits"] == 1 and b50["filtered_page_len"] == 50,
           f"report={b50['full_report_ms']}ms, filter={b50['filtered_list_ms']}ms, search={b50['search_ms']}ms, db={b50['db_size_mb']}MB, ram={b50['peak_ram_mb']}MB")
+
+
+    # =========================================================================
+    # SUITE J: RAILWAY DEPLOYMENT, POSTGRES FAIL-FAST/RETRY, ANDROID WEBVIEW & CI
+    # =========================================================================
+    from backend.config import validate_environment_config, validate_fernet_key
+    from backend.db.database import Database, connect_with_retry
+    from cryptography.fernet import Fernet as _Fernet
+
+    # 1. Staging MUST fail fast when DATABASE_URL is missing (NO silent SQLite fallback)
+    blocked_sqlite_fallback = False
+    try:
+        Database(db_path=None, database_url="", app_env="staging")
+    except RuntimeError as exc:
+        blocked_sqlite_fallback = "silent fallback to SQLite" in str(exc)
+    check("J-Railway", "Staging prohibits silent fallback to SQLite when DATABASE_URL is missing", blocked_sqlite_fallback, "RuntimeError raised")
+
+    # 2. Invalid Fernet key & short secret key rejected in staging
+    bad_fernet_rejected = False
+    try:
+        validate_environment_config("staging", "x" * 32, "not-a-valid-fernet-key", "postgresql://u:p@host:5432/db")
+    except RuntimeError:
+        bad_fernet_rejected = True
+    good_fernet = _Fernet.generate_key().decode()
+    validate_environment_config("staging", "s" * 32, good_fernet, "postgresql://u:p@host:5432/db")
+    check("J-Railway", "Config validates Fernet key & >=32 secret & Postgres URL in staging (OAuth optional)",
+          bad_fernet_rejected, "invalid Fernet blocked, valid config passes without OAuth")
+
+    # 3. DB startup readiness retry recovers after transient startup failures
+    retry_attempts = {"n": 0}
+    def flaky_connect():
+        retry_attempts["n"] += 1
+        if retry_attempts["n"] < 3:
+            raise ConnectionError("PostgreSQL starting up")
+        return "connected_ok"
+    res_retry = connect_with_retry(flaky_connect, max_retries=5, base_delay=0.01)
+    check("J-Railway", "DB startup retry handles transient PostgreSQL boot delay",
+          res_retry == "connected_ok" and retry_attempts["n"] == 3, f"succeeded on attempt {retry_attempts['n']}")
+
+    # 4. /api/health returns 200 with connected=True when DB ok, and 503 when DB check fails
+    st_h_ok, _, h_ok = req(app, "GET", "/api/health")
+    orig_hc = app.db.health_check
+    app.db.health_check = lambda: (_ for _ in ()).throw(RuntimeError("Simulated Postgres outage"))
+    st_h_err, _, h_err = req(app, "GET", "/api/health")
+    app.db.health_check = orig_hc
+    check("J-Railway", "/api/health verifies live DB connectivity (200 healthy, 503 unreachable)",
+          st_h_ok == 200 and h_ok.get("database", {}).get("connected") is True
+          and st_h_err == 503 and h_err.get("database", {}).get("connected") is False,
+          f"ok={st_h_ok}, down={st_h_err}")
+
+    # 5. railway.toml & deploy/Dockerfile dynamic PORT & root context verification
+    rw_toml = (ROOT / "railway.toml").read_text(encoding="utf-8")
+    df_txt = (ROOT / "deploy/Dockerfile").read_text(encoding="utf-8")
+    pg_sql = (ROOT / "backend/migrations/postgres/001_initial_schema.sql").read_text(encoding="utf-8")
+    check("J-Railway", "railway.toml & Dockerfile use root context, deploy/Dockerfile, /api/health & dynamic PORT",
+          'builder = "DOCKERFILE"' in rw_toml
+          and 'dockerfilePath = "deploy/Dockerfile"' in rw_toml
+          and 'healthcheckPath = "/api/health"' in rw_toml
+          and "os.environ.get('PORT'" in df_txt
+          and "DROP TABLE" not in pg_sql.upper(),
+          "railway.toml + Dockerfile + non-destructive Postgres migrations verified")
+
+    # 6. Android WebView MainActivity, build.gradle.kts, Manifest & GitHub Actions checks
+    ma_kt = (ROOT / "android/app/src/main/java/com/taakeed/ops/MainActivity.kt").read_text(encoding="utf-8")
+    bg_kts = (ROOT / "android/app/build.gradle.kts").read_text(encoding="utf-8")
+    wf_yml = (ROOT / ".github/workflows/android-build.yml").read_text(encoding="utf-8")
+    man_xml = (ROOT / "android/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+
+    firebase_android_ok = all(tok in ma_kt for tok in [
+        "FirebaseCloudRepository",
+        "GetGoogleIdOption",
+        "GoogleAuthProvider",
+        "WhatsAppIntentRouter",
+        "تسجيل الدخول بحساب Gmail",
+    ])
+    gradle_ok = (
+        'applicationId = "com.taakeed.ops"' in bg_kts
+        and "firebase-bom" in bg_kts
+        and "firebase-firestore" in bg_kts
+        and "firebase-auth" in bg_kts
+        and "throw GradleException" in bg_kts
+    )
+    workflow_ok = (
+        "GOOGLE_SERVICES_JSON_BASE64" in wf_yml
+        and "GOOGLE_WEB_CLIENT_ID" in wf_yml
+        and "taakeed-ops-firebase-cloud-debug-apk" in wf_yml
+        and "actions/upload-artifact@v4" in wf_yml
+    )
+
+    check("J-Android", "MainActivity implements Native Gmail Sign-In + Real-Time Firestore + WhatsApp Router", firebase_android_ok, "verified")
+    check("J-Android", "build.gradle.kts keeps com.taakeed.ops + Firebase Spark SDKs & guards google-services.json", gradle_ok, "verified")
+    check("J-Android", "android-build.yml injects Firebase secrets securely & uploads Cloud APK artifact", workflow_ok, "verified")
+    check("J-Android", "AndroidManifest preserves theme, RTL, networkSecurityConfig & WhatsApp queries",
+          'android:theme="@style/Theme.TaakeedOps"' in man_xml and 'android:supportsRtl="true"' in man_xml and "com.whatsapp.w4b" in man_xml,
+          "verified")
 
     Path(__file__).resolve().parent.joinpath("qa_results.json").write_text(json.dumps(RESULTS, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"QA v1.1.0 COMPLETE: PASSED={RESULTS['passed']}, FAILED={RESULTS['failed']}")

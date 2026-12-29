@@ -1,0 +1,76 @@
+{
+  "version": "2.2.1-taakeed-ops-1ac06-online",
+  "executed_at_utc": "2026-12-29T21:01:04Z",
+  "test_classification_note": "Python suite runs unit and simulated_integration tests only. Real Firebase Emulator rules tests are in firebase/tests/firestore.rules.test.mjs and require Node.js + Firebase CLI.",
+  "tests": [
+    {
+      "test": "1. Finding 1: Strict Role Hierarchy & Admin Privilege Escalation Blocked",
+      "classification": "simulated_integration",
+      "status": "PASS",
+      "detail": "6 escalation & last-owner vectors denied"
+    },
+    {
+      "test": "2. Finding 2: Workspace Protected Fields Isolated from Editors",
+      "classification": "simulated_integration",
+      "status": "PASS",
+      "detail": "owner_uid, member_uids, security_config protected"
+    },
+    {
+      "test": "3. Finding 3: Invitation Escalation Blocked",
+      "classification": "simulated_integration",
+      "status": "PASS",
+      "detail": "admin cannot invite owner or admin"
+    },
+    {
+      "test": "4. Finding 4: Forged Administrative Activity Events Denied",
+      "classification": "simulated_integration",
+      "status": "PASS",
+      "detail": "event_type role-gating verified"
+    },
+    {
+      "test": "5. Per-User AI Conversation Isolation",
+      "classification": "simulated_integration",
+      "status": "PASS",
+      "detail": "admin & agent denied reading owner AI chat"
+    },
+    {
+      "test": "6. Real firestore.rules & Emulator Suite (14 tests) Structural Verification",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "rules_complete=True, emulator_tests_defined=14"
+    },
+    {
+      "test": "7. Zero-Data-Loss SQL->Firestore Migration & Idempotency",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "docs=55, idempotent=True, no_pw_leak=True"
+    },
+    {
+      "test": "8. Fixed Secret Scanner Scans All Project Areas (Frontend, Android, Firebase, Migration)",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "scanned=85, areas={'frontend': 9, 'android': 17, 'firebase': 5, 'migration': 1, 'other': 53}, leaks=0"
+    },
+    {
+      "test": "9. Secret Scanner Verified Under /mnt/data/ Parent Path & Detects Planted Leak",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "scanned_under_mnt_data=2, detected=['Real Firebase/Google API Key in frontend/leaked.js']"
+    },
+    {
+      "test": "10. Phase-5 Multi-Device Lifecycle (Add, Edit, Delete, Outsider Block, Logout/Re-Login)",
+      "classification": "simulated_integration",
+      "status": "PASS",
+      "detail": "add=True, edit=True, relogin=True, block=True, del=True"
+    },
+    {
+      "test": "11. Firebase Project Binding (taakeed-ops-1ac06), Hosting Auto-Init & Railway/Postgres Preserved",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "bound to taakeed-ops-1ac06 + /__/firebase/init.json + railway.toml & postgres intact"
+    }
+  ],
+  "passed": 11,
+  "failed": 0,
+  "errors": []
+}

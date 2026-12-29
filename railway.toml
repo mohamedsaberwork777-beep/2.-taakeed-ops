@@ -1,0 +1,13 @@
+# Taakeed Ops — Railway Deployment Configuration (Staging & Production)
+# IMPORTANT: Keep Railway Service "Root Directory" EMPTY (repository root) so Docker build context
+# includes requirements.txt, backend/, frontend/, and scripts/.
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "deploy/Dockerfile"
+
+[deploy]
+healthcheckPath = "/api/health"
+healthcheckTimeout = 120
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10

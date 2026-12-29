@@ -1,0 +1,544 @@
+rules_version = '2';
+
+// =============================================================================
+// Taakeed Ops v2.2.0 — Hardened Cloud Firestore Security Rules (Spark Plan)
+// =============================================================================
+// Security Guarantees Enforced at Database Layer (No Cloud Functions required):
+//   1. Strict Role Hierarchy (owner=60 > admin=50 > supervisor=40 > team_leader=30 > agent=20 > viewer=10).
+//   2. Canonical Permission Matrix: untrusted clients CANNOT invent or escalate permission arrays.
+//   3. Admin Privilege Escalation Blocked: Admins cannot promote themselves/others to owner or admin,
+//      cannot modify their own role/permissions, and cannot touch Owner memberships.
+//   4. Last-Owner Protection & Explicit Atomic Ownership Transfer: an Owner can ONLY step down to admin
+//      in the exact same transaction that promotes another active member to owner AND updates workspace.owner_uid.
+//   5. Field-Level Workspace Update Isolation: workspace editors CANNOT modify owner_uid, member_uids,
+//      or security_config.
+//   6. Invitation Hardening: no role escalation, target email immutable, single-use (pending -> accepted)
+//      enforced atomically with getAfter(), no replay of accepted/revoked invites.
+//   7. Operational Activity / Audit Integrity: strict event_type allowlist, administrative event
+//      forging blocked by permission check, required schema + request.time validation, immutable append-only.
+//      NOTE (Spark Transparency): Without a trusted backend/Cloud Functions, events are client_attested
+//      under Firestore Rules (validated on schema, auth UID, role permission, and atomic batch linkage).
+//   8. Strict Per-User AI Conversation Isolation: no user (not even workspace owner) can read/write
+//      another user's private /ai_conversations/{convId} or its /messages subcollection.
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Auth & Path Helpers ----------
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.uid != null
+        && request.auth.token.email != null;
+    }
+
+    function authEmailLower() {
+      return request.auth.token.email.lower();
+    }
+
+    function wsPath(wsId) {
+      return /databases/$(database)/documents/workspaces/$(wsId);
+    }
+
+    function memberPath(wsId, uid) {
+      return /databases/$(database)/documents/workspaces/$(wsId)/members/$(uid);
+    }
+
+    function invitePath(wsId, emailLower) {
+      return /databases/$(database)/documents/workspaces/$(wsId)/invites/$(emailLower);
+    }
+
+    function isActiveMember(wsId) {
+      return isSignedIn()
+        && exists(memberPath(wsId, request.auth.uid))
+        && get(memberPath(wsId, request.auth.uid)).data.is_active == true;
+    }
+
+    function memberData(wsId) {
+      return get(memberPath(wsId, request.auth.uid)).data;
+    }
+
+    function isWorkspaceOwner(wsId) {
+      return isActiveMember(wsId)
+        && memberData(wsId).role_code == 'owner'
+        && exists(wsPath(wsId))
+        && get(wsPath(wsId)).data.owner_uid == request.auth.uid;
+    }
+
+    // ---------- Strict Role Hierarchy & Canonical Permission Matrix ----------
+    function roleRank(roleCode) {
+      return roleCode == 'owner' ? 60 :
+             roleCode == 'admin' ? 50 :
+             roleCode == 'supervisor' ? 40 :
+             roleCode == 'team_leader' ? 30 :
+             roleCode == 'agent' ? 20 :
+             roleCode == 'viewer' ? 10 : 0;
+    }
+
+    function myRoleRank(wsId) {
+      return isActiveMember(wsId) ? roleRank(memberData(wsId).role_code) : 0;
+    }
+
+    function canonicalPermissions(roleCode) {
+      return roleCode == 'owner' ? [
+        'workspace.view', 'workspace.create', 'workspace.edit', 'workspace.archive', 'workspace.delete', 'workspace.manage_all',
+        'orders.view', 'orders.edit', 'orders.delete', 'orders.bulk', 'orders.assign', 'orders.import', 'orders.export',
+        'reports.view', 'reports.view_master', 'reports.export', 'employees.view', 'employees.manage',
+        'integrations.manage', 'whatsapp.manage', 'audit.view', 'backups.manage'
+      ] : roleCode == 'admin' ? [
+        'workspace.view', 'workspace.create', 'workspace.edit', 'workspace.archive', 'workspace.manage_all',
+        'orders.view', 'orders.edit', 'orders.delete', 'orders.bulk', 'orders.assign', 'orders.import', 'orders.export',
+        'reports.view', 'reports.view_master', 'reports.export', 'employees.view', 'employees.manage',
+        'integrations.manage', 'whatsapp.manage', 'audit.view', 'backups.manage'
+      ] : roleCode == 'supervisor' ? [
+        'workspace.view', 'workspace.edit', 'orders.view', 'orders.edit', 'orders.bulk', 'orders.assign',
+        'orders.import', 'orders.export', 'reports.view', 'reports.view_master', 'reports.export',
+        'employees.view', 'integrations.manage', 'whatsapp.manage', 'audit.view'
+      ] : roleCode == 'team_leader' ? [
+        'workspace.view', 'orders.view', 'orders.edit', 'orders.bulk', 'orders.assign', 'orders.export',
+        'reports.view', 'reports.export', 'employees.view', 'audit.view'
+      ] : roleCode == 'agent' ? [
+        'workspace.view', 'orders.view', 'orders.edit', 'reports.view'
+      ] : roleCode == 'viewer' ? [
+        'workspace.view', 'reports.view', 'reports.export'
+      ] : [];
+    }
+
+    // Prevents arbitrary client permission arrays: every granted permission MUST belong to the role's canonical set
+    function validPermissionsForRole(roleCode, perms) {
+      return roleRank(roleCode) > 0
+        && perms is list
+        && perms.size() > 0
+        && perms.size() <= canonicalPermissions(roleCode).size()
+        && canonicalPermissions(roleCode).hasAll(perms);
+    }
+
+    function hasRole(wsId, allowedRoles) {
+      return isActiveMember(wsId) && (memberData(wsId).role_code in allowedRoles);
+    }
+
+    function hasPerm(wsId, perm) {
+      return isActiveMember(wsId)
+        && (
+          memberData(wsId).role_code == 'owner'
+          || (
+            memberData(wsId).permissions is list
+            && perm in memberData(wsId).permissions
+            && perm in canonicalPermissions(memberData(wsId).role_code)
+          )
+        );
+    }
+
+    function hasPendingInvite(wsId) {
+      return isSignedIn()
+        && exists(invitePath(wsId, authEmailLower()))
+        && get(invitePath(wsId, authEmailLower())).data.status == 'pending';
+    }
+
+    function isOrderUnlockedOrMine(orderData) {
+      return !('locked_by_uid' in orderData)
+        || orderData.locked_by_uid == null
+        || orderData.locked_by_uid == ''
+        || orderData.locked_by_uid == request.auth.uid
+        || (orderData.lock_expires_at is timestamp && orderData.lock_expires_at < request.time);
+    }
+
+    // Explicit atomic ownership transfer verification:
+    // Current owner transfers workspace.owner_uid to newOwnerUid, promotes newOwnerUid -> owner,
+    // and demotes self -> admin in one atomic Firestore transaction.
+    function isValidOwnershipTransfer(wsId, oldOwnerUid, newOwnerUid) {
+      return isWorkspaceOwner(wsId)
+        && oldOwnerUid == request.auth.uid
+        && newOwnerUid is string
+        && newOwnerUid != oldOwnerUid
+        && exists(memberPath(wsId, newOwnerUid))
+        && get(memberPath(wsId, newOwnerUid)).data.is_active == true
+        && getAfter(wsPath(wsId)).data.owner_uid == newOwnerUid
+        && getAfter(memberPath(wsId, newOwnerUid)).data.role_code == 'owner'
+        && getAfter(memberPath(wsId, newOwnerUid)).data.is_active == true
+        && getAfter(memberPath(wsId, oldOwnerUid)).data.role_code == 'admin'
+        && getAfter(memberPath(wsId, oldOwnerUid)).data.is_active == true;
+    }
+
+    // Allowed operational event types & role gating for Finding 4
+    function isAllowedEventType(evType) {
+      return evType in [
+        'order.create', 'order.create_duplicate_locked', 'order.update', 'order.status_change',
+        'order.assign', 'order.lock', 'order.delete',
+        'customer.create', 'customer.update',
+        'task.create', 'task.update',
+        'member.invite', 'member.join', 'member.role_change', 'member.deactivate', 'member.remove',
+        'workspace.create', 'workspace.update', 'workspace.ownership_transfer',
+        'sync.import', 'ai.tool_execution'
+      ];
+    }
+
+    function canEmitEventType(wsId, evType) {
+      return (evType in ['workspace.ownership_transfer']) ? isWorkspaceOwner(wsId) :
+             (evType in ['member.invite', 'member.role_change', 'member.deactivate', 'member.remove']) ? hasPerm(wsId, 'employees.manage') :
+             (evType in ['workspace.create', 'workspace.update']) ? (hasPerm(wsId, 'workspace.edit') || getAfter(wsPath(wsId)).data.owner_uid == request.auth.uid) :
+             (evType in ['order.delete']) ? hasPerm(wsId, 'orders.delete') :
+             (evType in ['order.assign']) ? hasPerm(wsId, 'orders.assign') :
+             (evType in ['sync.import']) ? (hasPerm(wsId, 'orders.import') || hasPerm(wsId, 'integrations.manage')) :
+             (evType in ['order.create', 'order.create_duplicate_locked', 'order.update', 'order.status_change', 'order.lock', 'customer.create', 'customer.update', 'task.create', 'task.update']) ? hasPerm(wsId, 'orders.edit') :
+             (evType in ['member.join', 'ai.tool_execution']) ? isActiveMember(wsId) : false;
+    }
+
+    // ---------- User Profiles (/users/{uid}) ----------
+    match /users/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.email.lower() == authEmailLower();
+      allow update: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.email == resource.data.email;
+      allow delete: if false;
+    }
+
+    // ---------- Organizations (/organizations/{orgId}) ----------
+    match /organizations/{orgId} {
+      allow read: if isSignedIn() && (
+        resource.data.owner_uid == request.auth.uid
+        || (resource.data.member_uids is list && request.auth.uid in resource.data.member_uids)
+      );
+      allow create: if isSignedIn() && request.resource.data.owner_uid == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.owner_uid == request.auth.uid
+        && request.resource.data.owner_uid == resource.data.owner_uid;
+      allow delete: if false;
+    }
+
+    // ---------- Workspaces (/workspaces/{wsId}) ----------
+    match /workspaces/{wsId} {
+      allow read: if isSignedIn() && (
+        resource.data.owner_uid == request.auth.uid
+        || (resource.data.member_uids is list && request.auth.uid in resource.data.member_uids)
+        || isActiveMember(wsId)
+        || hasPendingInvite(wsId)
+      );
+
+      allow create: if isSignedIn()
+        && request.resource.data.owner_uid == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.member_uids is list
+        && request.resource.data.member_uids.size() == 1
+        && request.auth.uid in request.resource.data.member_uids;
+
+      // FINDING 2 FIX: Strict field-level authorization separating operational edits,
+      // member_uids management, owner-only security/ownership transfer, and atomic invite claim.
+      allow update: if isSignedIn() && (
+        // (a) Operational workspace settings only (CANNOT touch owner_uid, member_uids, security_config)
+        (
+          hasPerm(wsId, 'workspace.edit')
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['name', 'description', 'color', 'icon', 'is_pinned', 'is_archived', 'workflow_settings', 'sheet_connection', 'updated_at'])
+        )
+        // (b) Authorized employee manager updating member_uids (CANNOT remove owner_uid or touch security_config)
+        || (
+          hasPerm(wsId, 'employees.manage')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['member_uids', 'updated_at'])
+          && request.resource.data.member_uids is list
+          && resource.data.owner_uid in request.resource.data.member_uids
+        )
+        // (c) Owner-only security configuration update
+        || (
+          isWorkspaceOwner(wsId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['security_config', 'updated_at'])
+        )
+        // (d) Explicit atomic Ownership Transfer (Owner ONLY)
+        || (
+          isWorkspaceOwner(wsId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['owner_uid', 'updated_at'])
+          && request.resource.data.owner_uid in resource.data.member_uids
+          && isValidOwnershipTransfer(wsId, resource.data.owner_uid, request.resource.data.owner_uid)
+        )
+        // (e) Invited Gmail user claiming a pending invite (append-only self UID + atomic invite acceptance)
+        || (
+          hasPendingInvite(wsId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['member_uids', 'updated_at'])
+          && request.resource.data.member_uids is list
+          && resource.data.member_uids is list
+          && request.resource.data.member_uids.hasAll(resource.data.member_uids)
+          && request.resource.data.member_uids.size() == resource.data.member_uids.size() + 1
+          && request.auth.uid in request.resource.data.member_uids
+          && !(request.auth.uid in resource.data.member_uids)
+          && getAfter(invitePath(wsId, authEmailLower())).data.status == 'accepted'
+        )
+      );
+
+      allow delete: if isWorkspaceOwner(wsId);
+
+      // ----- Workspace Members (/workspaces/{wsId}/members/{uid}) -----
+      // FINDING 1 FIX: Strict Role Hierarchy, No Self-Escalation, No Admin->Owner, Last-Owner Protection
+      match /members/{uid} {
+        allow read: if isActiveMember(wsId) || (isSignedIn() && request.auth.uid == uid);
+
+        allow create: if isSignedIn()
+          && request.resource.data.uid == uid
+          && request.resource.data.email is string
+          && validPermissionsForRole(request.resource.data.role_code, request.resource.data.permissions)
+          && (
+            // (a) Workspace creator bootstrapping their own initial owner membership
+            (
+              request.auth.uid == uid
+              && !exists(wsPath(wsId))
+              && getAfter(wsPath(wsId)).data.owner_uid == request.auth.uid
+              && request.resource.data.role_code == 'owner'
+              && request.resource.data.is_active == true
+            )
+            // (b) Authorized manager creating a STRICTLY LOWER-RANK member (Owner can create Admin..Viewer; Admin can create Supervisor..Viewer; NEVER Owner, NEVER self)
+            || (
+              hasPerm(wsId, 'employees.manage')
+              && request.auth.uid != uid
+              && request.resource.data.role_code != 'owner'
+              && roleRank(request.resource.data.role_code) < myRoleRank(wsId)
+            )
+            // (c) Invited Gmail user claiming a pending non-owner invite with exact role & permissions + atomic invite consumption
+            || (
+              request.auth.uid == uid
+              && hasPendingInvite(wsId)
+              && get(invitePath(wsId, authEmailLower())).data.role_code != 'owner'
+              && request.resource.data.role_code == get(invitePath(wsId, authEmailLower())).data.role_code
+              && request.resource.data.permissions == get(invitePath(wsId, authEmailLower())).data.permissions
+              && request.resource.data.email.lower() == authEmailLower()
+              && request.resource.data.is_active == true
+              && getAfter(invitePath(wsId, authEmailLower())).data.status == 'accepted'
+            )
+          );
+
+        allow update: if isSignedIn()
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.email == resource.data.email
+          && validPermissionsForRole(request.resource.data.role_code, request.resource.data.permissions)
+          && (
+            // (a) Authorized manager updating a STRICTLY LOWER-RANK member (cannot modify self, cannot touch owner, cannot promote to >= own rank)
+            (
+              hasPerm(wsId, 'employees.manage')
+              && request.auth.uid != uid
+              && resource.data.role_code != 'owner'
+              && request.resource.data.role_code != 'owner'
+              && roleRank(resource.data.role_code) < myRoleRank(wsId)
+              && roleRank(request.resource.data.role_code) < myRoleRank(wsId)
+              && request.resource.data.diff(resource.data).affectedKeys()
+                   .hasOnly(['role_code', 'permissions', 'shift', 'is_active', 'full_name', 'updated_at'])
+            )
+            // (b) Explicit Atomic Ownership Transfer — promoting target active member to owner (Owner ONLY)
+            || (
+              isWorkspaceOwner(wsId)
+              && request.auth.uid != uid
+              && resource.data.is_active == true
+              && request.resource.data.role_code == 'owner'
+              && request.resource.data.is_active == true
+              && isValidOwnershipTransfer(wsId, request.auth.uid, uid)
+            )
+            // (c) Explicit Atomic Ownership Transfer — current owner stepping down to admin ONLY when a new active owner takes over
+            || (
+              isWorkspaceOwner(wsId)
+              && request.auth.uid == uid
+              && resource.data.role_code == 'owner'
+              && request.resource.data.role_code == 'admin'
+              && request.resource.data.is_active == true
+              && isValidOwnershipTransfer(wsId, request.auth.uid, getAfter(wsPath(wsId)).data.owner_uid)
+            )
+            // (d) Any active member may update ONLY their own non-privileged profile fields (full_name, shift)
+            || (
+              isActiveMember(wsId)
+              && request.auth.uid == uid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['full_name', 'shift', 'updated_at'])
+            )
+          );
+
+        // Last-Owner protection: Owner membership can NEVER be deleted; managers can only delete strictly lower-rank non-self members
+        allow delete: if isSignedIn()
+          && hasPerm(wsId, 'employees.manage')
+          && request.auth.uid != uid
+          && resource.data.role_code != 'owner'
+          && roleRank(resource.data.role_code) < myRoleRank(wsId);
+      }
+
+      // ----- Pre-Approved Gmail Invitations (/workspaces/{wsId}/invites/{emailLower}) -----
+      // FINDING 3 FIX: No owner invites, no role escalation above inviter rank, immutable email/role/perms, no replay
+      match /invites/{emailLower} {
+        allow read: if hasPerm(wsId, 'employees.view') || (isSignedIn() && authEmailLower() == emailLower);
+
+        allow create: if hasPerm(wsId, 'employees.manage')
+          && request.resource.data.workspace_id == wsId
+          && request.resource.data.email is string
+          && request.resource.data.email.lower() == emailLower
+          && request.resource.data.status == 'pending'
+          && request.resource.data.invited_by == request.auth.uid
+          && request.resource.data.role_code != 'owner'
+          && roleRank(request.resource.data.role_code) < myRoleRank(wsId)
+          && validPermissionsForRole(request.resource.data.role_code, request.resource.data.permissions);
+
+        allow update: if (
+            // (a) Manager may ONLY revoke a pending invite (cannot edit target email, role, permissions, or replay an accepted invite!)
+            hasPerm(wsId, 'employees.manage')
+            && resource.data.status == 'pending'
+            && roleRank(resource.data.role_code) < myRoleRank(wsId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'revoked_by_uid', 'revoked_at'])
+            && request.resource.data.status == 'revoked'
+            && request.resource.data.revoked_by_uid == request.auth.uid
+          )
+          || (
+            // (b) Invited user consumes their OWN pending invite ONCE atomically while creating their membership
+            isSignedIn()
+            && authEmailLower() == emailLower
+            && resource.data.status == 'pending'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'accepted_by_uid', 'accepted_at'])
+            && request.resource.data.status == 'accepted'
+            && request.resource.data.accepted_by_uid == request.auth.uid
+            && existsAfter(memberPath(wsId, request.auth.uid))
+            && getAfter(memberPath(wsId, request.auth.uid)).data.role_code == resource.data.role_code
+          );
+
+        allow delete: if hasPerm(wsId, 'employees.manage')
+          && roleRank(resource.data.role_code) < myRoleRank(wsId);
+      }
+
+      // ----- Orders (/workspaces/{wsId}/orders/{orderId}) -----
+      match /orders/{orderId} {
+        allow read: if hasPerm(wsId, 'orders.view') || hasPerm(wsId, 'reports.view');
+
+        allow create: if hasPerm(wsId, 'orders.edit')
+          && request.resource.data.workspace_id == wsId
+          && request.resource.data.version == 1;
+
+        allow update: if hasPerm(wsId, 'orders.edit')
+          && request.resource.data.workspace_id == wsId
+          && request.resource.data.workspace_id == resource.data.workspace_id
+          && (resource.data.is_duplicate_locked != true || hasRole(wsId, ['owner', 'admin']))
+          && (isOrderUnlockedOrMine(resource.data) || hasRole(wsId, ['owner', 'admin', 'supervisor']))
+          && (
+            request.resource.data.version == resource.data.version + 1
+            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['locked_by_uid', 'locked_by_name', 'lock_expires_at', 'updated_at'])
+          );
+
+        allow delete: if hasPerm(wsId, 'orders.delete');
+      }
+
+      // ----- Operational Tasks (/workspaces/{wsId}/tasks/{taskId}) -----
+      match /tasks/{taskId} {
+        allow read: if isActiveMember(wsId);
+        allow create: if hasPerm(wsId, 'orders.edit')
+          && request.resource.data.workspace_id == wsId
+          && request.resource.data.created_by_uid == request.auth.uid
+          && request.resource.data.title is string
+          && request.resource.data.title.size() >= 2;
+        allow update: if hasPerm(wsId, 'orders.edit')
+          && request.resource.data.workspace_id == wsId
+          && (
+            hasRole(wsId, ['owner', 'admin', 'supervisor', 'team_leader'])
+            || resource.data.assigned_uid == request.auth.uid
+            || resource.data.created_by_uid == request.auth.uid
+          );
+        allow delete: if hasRole(wsId, ['owner', 'admin', 'supervisor']);
+      }
+
+      // ----- Atomic Duplicate Prevention Keys (/workspaces/{wsId}/dedup_keys/{sigKey}) -----
+      match /dedup_keys/{sigKey} {
+        allow read: if hasPerm(wsId, 'orders.view');
+        allow create: if hasPerm(wsId, 'orders.edit') && request.resource.data.workspace_id == wsId;
+        allow update: if false;
+        allow delete: if hasRole(wsId, ['owner', 'admin']);
+      }
+
+      // ----- Customers (/workspaces/{wsId}/customers/{phoneKey}) -----
+      match /customers/{phoneKey} {
+        allow read: if hasPerm(wsId, 'orders.view') || hasPerm(wsId, 'reports.view');
+        allow create, update: if hasPerm(wsId, 'orders.edit') && request.resource.data.workspace_id == wsId;
+        allow delete: if hasRole(wsId, ['owner', 'admin']);
+      }
+
+      // ----- Centralized Operational Event / Activity Log (/workspaces/{wsId}/activities/{actId}) -----
+      // FINDING 4 FIX: Allowlisted event_types, role-gated admin events, schema + request.time validation, append-only
+      match /activities/{actId} {
+        allow read: if hasPerm(wsId, 'orders.view') || hasPerm(wsId, 'audit.view');
+        allow create: if isActiveMember(wsId)
+          && request.resource.data.workspace_id == wsId
+          && request.resource.data.actor_uid == request.auth.uid
+          && request.resource.data.event_type is string
+          && isAllowedEventType(request.resource.data.event_type)
+          && canEmitEventType(wsId, request.resource.data.event_type)
+          && request.resource.data.entity_type in ['order', 'customer', 'employee', 'member', 'invite', 'workspace', 'task', 'sync', 'ai']
+          && request.resource.data.entity_id is string
+          && request.resource.data.changed_fields is list
+          && request.resource.data.source_platform in ['web', 'android', 'web_ai', 'android_ai', 'web_offline', 'android_offline']
+          && request.resource.data.operation_status in ['success', 'failed', 'queued_offline']
+          && request.resource.data.trust_level == 'client_attested'
+          && request.resource.data.created_at == request.time;
+        allow update, delete: if false;
+      }
+
+      // ----- Taakeed AI Conversations (/workspaces/{wsId}/ai_conversations/{convId}) -----
+      // Strictly private per user + workspace (zero cross-user or cross-workspace leakage!)
+      match /ai_conversations/{convId} {
+        allow read: if isActiveMember(wsId)
+          && resource.data.workspace_id == wsId
+          && resource.data.user_uid == request.auth.uid;
+        allow create: if isActiveMember(wsId)
+          && request.resource.data.workspace_id == wsId
+          && request.resource.data.user_uid == request.auth.uid
+          && request.resource.data.title is string;
+        allow update: if isActiveMember(wsId)
+          && resource.data.workspace_id == wsId
+          && resource.data.user_uid == request.auth.uid
+          && request.resource.data.workspace_id == wsId
+          && request.resource.data.user_uid == request.auth.uid;
+        allow delete: if isActiveMember(wsId)
+          && resource.data.workspace_id == wsId
+          && resource.data.user_uid == request.auth.uid;
+
+        match /messages/{msgId} {
+          allow read, create, delete: if isActiveMember(wsId)
+            && exists(/databases/$(database)/documents/workspaces/$(wsId)/ai_conversations/$(convId))
+            && get(/databases/$(database)/documents/workspaces/$(wsId)/ai_conversations/$(convId)).data.user_uid == request.auth.uid
+            && (request.method != 'create' || (
+              request.resource.data.workspace_id == wsId
+              && request.resource.data.user_uid == request.auth.uid
+              && request.resource.data.role in ['user', 'assistant', 'tool']
+            ));
+          allow update: if false;
+        }
+      }
+
+      // ----- On-Demand AI Insights Cache (/workspaces/{wsId}/ai_insights/{insightId}) -----
+      match /ai_insights/{insightId} {
+        allow read: if hasPerm(wsId, 'reports.view');
+        allow create, update: if hasPerm(wsId, 'reports.view')
+          && request.resource.data.workspace_id == wsId
+          && request.resource.data.generated_by_uid == request.auth.uid;
+        allow delete: if hasRole(wsId, ['owner', 'admin']);
+      }
+
+      // ----- WhatsApp Templates (/workspaces/{wsId}/whatsapp_templates/{tplId}) -----
+      match /whatsapp_templates/{tplId} {
+        allow read: if isActiveMember(wsId);
+        allow create, update, delete: if hasPerm(wsId, 'whatsapp.manage');
+      }
+
+      // ----- Sync Logs (/workspaces/{wsId}/sync_logs/{logId}) -----
+      match /sync_logs/{logId} {
+        allow read: if hasPerm(wsId, 'workspace.view');
+        allow create, update: if hasPerm(wsId, 'integrations.manage') || hasPerm(wsId, 'orders.import');
+        allow delete: if hasRole(wsId, ['owner', 'admin']);
+      }
+
+      // ----- Saved Filters (/workspaces/{wsId}/saved_filters/{filterId}) -----
+      match /saved_filters/{filterId} {
+        allow read: if isActiveMember(wsId);
+        allow create, update, delete: if isActiveMember(wsId)
+          && (request.resource.data.user_uid == request.auth.uid || resource.data.user_uid == request.auth.uid || hasRole(wsId, ['owner', 'admin']));
+      }
+    }
+
+    // ---------- Default Deny Everything Else ----------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

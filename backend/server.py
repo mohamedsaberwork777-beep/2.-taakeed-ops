@@ -57,7 +57,7 @@ class TaakeedApp:
             "X-Frame-Options": "DENY",
             "Referrer-Policy": "strict-origin-when-cross-origin",
             "Cache-Control": "no-store",
-            "Content-Security-Policy": "default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline';",
+            "Content-Security-Policy": "default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline';",
         }
         if ENFORCE_HTTPS:
             sec_headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
@@ -79,8 +79,12 @@ class TaakeedApp:
                 return 200, {**sec_headers, "Content-Type": "text/html; charset=utf-8"}, idx_file.read_bytes()
 
         if method == "GET" and path == "/api/health":
-            db_h = self.db.health_check()
-            return 200, {**sec_headers, "Content-Type": "application/json"}, json.dumps({"status": "ok", "env": APP_ENV, "ts": utc_iso(), "service": "taakeed-ops", "database": db_h}).encode()
+            try:
+                db_h = self.db.health_check()
+                return 200, {**sec_headers, "Content-Type": "application/json"}, json.dumps({"status": "ok", "env": APP_ENV, "ts": utc_iso(), "service": "taakeed-ops", "database": db_h}).encode()
+            except Exception as exc:
+                log_event("error", "health_check_failed", error=str(exc))
+                return 503, {**sec_headers, "Content-Type": "application/json"}, json.dumps({"status": "error", "env": APP_ENV, "ts": utc_iso(), "service": "taakeed-ops", "database": {"connected": False, "engine": self.db.engine_name}}).encode()
 
         def parse_json() -> Dict[str, Any]:
             if not body_bytes:

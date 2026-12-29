@@ -2,8 +2,30 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("com.google.devtools.ksp")
 }
+
+// Fail fast with clear Arabic/English instructions if google-services.json is missing during assemble/bundle
+val googleServicesFile = file("google-services.json")
+if (googleServicesFile.exists()) {
+    apply(plugin = "com.google.gms.google-services")
+} else {
+    val taskList = gradle.startParameter.taskNames.joinToString(" ").lowercase()
+    if (taskList.contains("assemble") || taskList.contains("bundle")) {
+        throw GradleException(
+            "Build failed: android/app/google-services.json is missing. " +
+                "Download it from Firebase Console -> Project Settings -> Android App (com.taakeed.ops) " +
+                "or inject GOOGLE_SERVICES_JSON_BASE64 in GitHub Actions Secrets."
+        )
+    }
+}
+
+val googleWebClientId = (project.findProperty("GOOGLE_WEB_CLIENT_ID") as String?)?.trim()
+    ?: System.getenv("GOOGLE_WEB_CLIENT_ID")?.trim()
+    ?: ""
+
+val geminiModel = (project.findProperty("GEMINI_MODEL") as String?)?.trim()
+    ?: System.getenv("GEMINI_MODEL")?.trim()
+    ?: "gemini-2.5-flash"
 
 android {
     namespace = "com.taakeed.ops"
@@ -13,26 +35,10 @@ android {
         applicationId = "com.taakeed.ops"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
-    }
-
-    flavorDimensions += "environment"
-    productFlavors {
-        create("staging") {
-            dimension = "environment"
-            applicationIdSuffix = ".staging"
-            versionNameSuffix = "-staging"
-            val stagingUrl = System.getenv("STAGING_API_BASE_URL") ?: "https://taakeed-ops-staging.onrender.com/"
-            buildConfigField("String", "API_BASE_URL", "\"$stagingUrl\"")
-            buildConfigField("String", "ENV_NAME", "\"staging\"")
-        }
-        create("production") {
-            dimension = "environment"
-            val prodUrl = System.getenv("PROD_API_BASE_URL") ?: "https://api.taakeed-ops.example.com/"
-            buildConfigField("String", "API_BASE_URL", "\"$prodUrl\"")
-            buildConfigField("String", "ENV_NAME", "\"production\"")
-        }
+        versionCode = 6
+        versionName = "2.2.0-cloud-security-ai"
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
+        buildConfigField("String", "GEMINI_MODEL", "\"$geminiModel\"")
     }
 
     signingConfigs {
@@ -73,15 +79,21 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.10.01"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui")
-    implementation("androidx.navigation:navigation-compose:2.8.3")
     implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.room:room-runtime:2.6.1")
-    implementation("androidx.room:room-ktx:2.6.1")
-    ksp("androidx.room:room-compiler:2.6.1")
-    implementation("net.zetetic:sqlcipher-android:4.6.1")
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
-    implementation("androidx.work:work-runtime-ktx:2.9.1")
-    implementation("com.squareup.retrofit2:retrofit:2.11.0")
-    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
+
+    // Firebase Spark SDKs — Single Source of Truth + Firebase AI Logic (Gemini Developer API) + App Check
+    implementation(platform("com.google.firebase:firebase-bom:33.15.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-ai")
+    implementation("com.google.firebase:firebase-appcheck-playintegrity")
+    debugImplementation("com.google.firebase:firebase-appcheck-debug")
+
+    // Official Android Credential Manager for Native Gmail Sign-In
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 }

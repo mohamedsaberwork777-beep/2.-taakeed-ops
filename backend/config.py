@@ -11,28 +11,55 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 BACKUP_DIR.mkdir(parents=True, exist_ok=True)
 EXPORT_DIR.mkdir(parents=True, exist_ok=True)
 
-APP_ENV = os.environ.get("TAAKEED_ENV", "development").lower()  # development | staging | production
+APP_ENV = os.environ.get("TAAKEED_ENV", "development").strip().lower()  # development | staging | production
 DB_PATH = os.environ.get("TAAKEED_DB_PATH", str(DATA_DIR / "taakeed_ops.db"))
-DATABASE_URL = os.environ.get("DATABASE_URL", "")  # postgresql://... on Render Staging/Production
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()  # Railway Postgres: ${{Postgres.DATABASE_URL}}
 
-# Fail fast in staging/production if mandatory secrets are missing
-APP_SECRET_KEY = os.environ.get("TAAKEED_SECRET_KEY") or ""
-_env_fernet = os.environ.get("TAAKEED_ENCRYPTION_KEY") or ""
+APP_SECRET_KEY = os.environ.get("TAAKEED_SECRET_KEY", "").strip()
+_env_fernet = os.environ.get("TAAKEED_ENCRYPTION_KEY", "").strip()
+
+
+def validate_fernet_key(raw_key: str) -> bytes:
+    key_bytes = raw_key.encode("utf-8")
+    try:
+        Fernet(key_bytes)
+    except Exception as exc:
+        raise RuntimeError(
+            "TAAKEED_ENCRYPTION_KEY is not a valid Fernet key. Generate one with: "
+            "python -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\""
+        ) from exc
+    return key_bytes
+
+
+def validate_environment_config(app_env: str = APP_ENV, secret_key: str = APP_SECRET_KEY, fernet_key: str = _env_fernet, database_url: str = DATABASE_URL):
+    if app_env in ("staging", "production"):
+        if not secret_key or len(secret_key) < 32:
+            raise RuntimeError("TAAKEED_SECRET_KEY must be set (>= 32 chars) in staging/production!")
+        if not fernet_key:
+            raise RuntimeError("TAAKEED_ENCRYPTION_KEY (valid Fernet key) must be set in staging/production!")
+        validate_fernet_key(fernet_key)
+        if not database_url or not database_url.startswith(("postgres://", "postgresql://")):
+            raise RuntimeError(
+                f"DATABASE_URL (PostgreSQL) is mandatory in {app_env} — silent fallback to SQLite is disabled! "
+                "Set DATABASE_URL=${{Postgres.DATABASE_URL}} in Railway Variables."
+            )
+
 
 if APP_ENV in ("staging", "production"):
-    if not APP_SECRET_KEY or len(APP_SECRET_KEY) < 32:
-        raise RuntimeError("TAAKEED_SECRET_KEY must be set (>= 32 chars) in staging/production via Render Secrets!")
-    if not _env_fernet:
-        raise RuntimeError("TAAKEED_ENCRYPTION_KEY (Fernet key) must be set in staging/production via Render Secrets!")
-    ENCRYPTION_KEY = _env_fernet.encode("utf-8")
+    validate_environment_config(APP_ENV, APP_SECRET_KEY, _env_fernet, DATABASE_URL)
+    ENCRYPTION_KEY = validate_fernet_key(_env_fernet)
 else:
     APP_SECRET_KEY = APP_SECRET_KEY or secrets.token_hex(32)
-    ENCRYPTION_KEY = _env_fernet.encode("utf-8") if _env_fernet else Fernet.generate_key()
+    ENCRYPTION_KEY = validate_fernet_key(_env_fernet) if _env_fernet else Fernet.generate_key()
 
-# Google OAuth 2.0 Credentials (injected via Render Secrets — NEVER committed!)
-GOOGLE_OAUTH_CLIENT_ID = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "")
-GOOGLE_OAUTH_CLIENT_SECRET = os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET", "")
-GOOGLE_OAUTH_REDIRECT_URI = os.environ.get("GOOGLE_OAUTH_REDIRECT_URI", "")
+# Optional Google OAuth 2.0 Credentials — NEVER blocks server startup if omitted
+GOOGLE_OAUTH_CLIENT_ID = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "").strip()
+GOOGLE_OAUTH_CLIENT_SECRET = os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET", "").strip()
+GOOGLE_OAUTH_REDIRECT_URI = os.environ.get("GOOGLE_OAUTH_REDIRECT_URI", "").strip()
+
+# PostgreSQL startup readiness retry settings (handles Railway cold DB boot)
+DB_CONNECT_RETRIES = int(os.environ.get("TAAKEED_DB_CONNECT_RETRIES", "10"))
+DB_CONNECT_RETRY_DELAY = float(os.environ.get("TAAKEED_DB_CONNECT_RETRY_DELAY", "2.0"))
 
 ENFORCE_HTTPS = os.environ.get("TAAKEED_ENFORCE_HTTPS", "true" if APP_ENV in ("staging", "production") else "false").lower() == "true"
 SESSION_TTL_HOURS = int(os.environ.get("TAAKEED_SESSION_TTL_HOURS", "12"))

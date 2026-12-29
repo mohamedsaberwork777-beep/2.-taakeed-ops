@@ -1,0 +1,39 @@
+name: Firebase Firestore Emulator Security Rules Suite
+
+on:
+  push:
+    branches: [ main, staging ]
+    paths:
+      - 'firebase/**'
+      - '.github/workflows/firebase-emulator-tests.yml'
+  pull_request:
+    branches: [ main, staging ]
+  workflow_dispatch:
+
+jobs:
+  firestore-rules-emulator:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Java 17 (required by Firestore Emulator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Firebase CLI & Test Dependencies
+        working-directory: firebase/tests
+        run: |
+          npm install -g firebase-tools
+          npm install
+
+      - name: Run 14 Mandatory Firestore Security Rules Tests on Real Emulator
+        working-directory: firebase/tests
+        run: npm run test:rules

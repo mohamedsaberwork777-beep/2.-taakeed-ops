@@ -1,0 +1,39 @@
+name: Deploy Taakeed Ops to Firebase (taakeed-ops-1ac06)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'firebase/**'
+      - 'frontend/**'
+      - 'firebase.json'
+      - '.firebaserc'
+  workflow_dispatch:
+
+jobs:
+  deploy-firebase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Firebase CLI
+        run: npm install -g firebase-tools
+
+      - name: Authenticate & Deploy Rules, Indexes, and Hosting to taakeed-ops-1ac06
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TAAKEED_OPS }}
+        run: |
+          if [[ -z "$SA_JSON" ]]; then
+            echo "::error::Add GitHub Secret FIREBASE_SERVICE_ACCOUNT_TAAKEED_OPS (Firebase Service Account JSON) to enable automated CI deployment."
+            exit 1
+          fi
+          echo "$SA_JSON" > /tmp/fb_sa.json
+          trap 'rm -f /tmp/fb_sa.json' EXIT
+          export GOOGLE_APPLICATION_CREDENTIALS="/tmp/fb_sa.json"
+          firebase deploy --project taakeed-ops-1ac06 --only firestore:rules,firestore:indexes,hosting --non-interactive

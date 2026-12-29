@@ -39,3 +39,14 @@ android/.idea/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Firebase & Migration Secrets (NEVER commit!)
+*service-account*.json
+*firebase-adminsdk*.json
+migration/*bundle*.json
+android/app/google-services.json
+
+# Base64 encoded secrets
+google-services.base64.txt
+*.base64.txt
+

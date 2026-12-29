@@ -1,0 +1,177 @@
+{
+  "version": "2.2.0-taakeed-ai",
+  "executed_at_utc": "2026-12-29T21:01:06Z",
+  "executed_passed": 20,
+  "executed_failed": 0,
+  "not_executed_external_env": 4,
+  "tests": [
+    {
+      "id": 1,
+      "test": "Gemini initialization (Firebase AI Logic SDK — Web & Android, zero embedded API key)",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "SDKs & gemini-2.5-flash configured cleanly"
+    },
+    {
+      "id": 2,
+      "test": "Web AI chat UI, streaming & floating shortcut",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "Dedicated AI view + FAB + streaming verified in source"
+    },
+    {
+      "id": 3,
+      "test": "Android AI chat UI & floating shortcut",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "Compose TaakeedAiTab + FAB + Firebase AI Kotlin SDK verified"
+    },
+    {
+      "id": 4,
+      "test": "Egyptian Arabic system instruction, greeting & starter questions",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "Egyptian Arabic persona & starter prompts verified on Web & Android"
+    },
+    {
+      "id": 5,
+      "test": "Multi-turn bounded conversation memory",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "boundedHistory passed to Gemini startChat()"
+    },
+    {
+      "id": 6,
+      "test": "Persistent per-user AI conversation storage in Firestore",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "Full CRUD & real-time subscriptions implemented on Web & Android"
+    },
+    {
+      "id": 7,
+      "test": "Bounded current-workspace context retrieval (never dumps full DB)",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "Compact bounded snapshot verified"
+    },
+    {
+      "id": 8,
+      "test": "Deterministic order KPI calculation & delayed order detection",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "Numbers computed deterministically before Gemini interpretation"
+    },
+    {
+      "id": 9,
+      "test": "Role-scoped employee performance calculation tool",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "getEmployeePerformance declared & implemented"
+    },
+    {
+      "id": 10,
+      "test": "Role-based data isolation (Agent sees only own orders/customers/tasks)",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "Enforced in Web ai-context.js, Android TaakeedAiService.kt, and Firestore Rules"
+    },
+    {
+      "id": 11,
+      "test": "Prompt injection defense (untrusted DB data delimiter + pattern neutralization)",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "Malicious note neutralized & wrapped in <untrusted_business_data>"
+    },
+    {
+      "id": 12,
+      "test": "All 16 tools registered & unauthorized calls rejected by RBAC checkToolAuth",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "9 read + 7 write tools permission-gated"
+    },
+    {
+      "id": 13,
+      "test": "Write tool confirmation gate before any Firestore mutation",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "Explicit Arabic confirmation UI on Web & Android"
+    },
+    {
+      "id": 14,
+      "test": "Authorized write execution path & post-write verification",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "Executes via transactional engine & returns updated version/record"
+    },
+    {
+      "id": 15,
+      "test": "Failed write error handling (honest failure reporting)",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "Failures caught and surfaced accurately"
+    },
+    {
+      "id": 16,
+      "test": "Centralized operational event creation across Web & Android",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "Standardized event schema enforced by firestore.rules"
+    },
+    {
+      "id": 17,
+      "test": "AI conversation ownership enforced in Firestore Security Rules",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "Per-user read/write/delete isolation in rules"
+    },
+    {
+      "id": 18,
+      "test": "Quota exhaustion & duplicate request rate-limit handling",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "Soft daily cap + cooldown + HTTP 429 graceful message"
+    },
+    {
+      "id": 19,
+      "test": "Offline graceful error message for AI + local conversation browsing",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "Offline check before Gemini call; Firestore cache retains history"
+    },
+    {
+      "id": 20,
+      "test": "Web/Android shared Firestore schema & Gemini model consistency",
+      "classification": "unit",
+      "status": "PASS",
+      "detail": "Identical collection paths & gemini-2.5-flash model on Web & Android"
+    },
+    {
+      "id": 21,
+      "test": "Live Firebase Auth + Firestore Emulator Rules Execution (14 tests)",
+      "classification": "firebase_emulator",
+      "status": "NOT_EXECUTED",
+      "detail": "Sandbox has no Node.js or Firebase CLI; run `cd firebase/tests && npm install && npm run test:rules` locally or via GitHub Actions."
+    },
+    {
+      "id": 22,
+      "test": "Live Google Gemini Developer API (Firebase AI Logic) End-to-End Call",
+      "classification": "real_gemini_api",
+      "status": "NOT_EXECUTED",
+      "detail": "Sandbox has no outbound internet or Firebase project config; verify after `firebase deploy`."
+    },
+    {
+      "id": 23,
+      "test": "Android Gradle APK Compilation (`gradle assembleDebug`)",
+      "classification": "android_build",
+      "status": "NOT_EXECUTED",
+      "detail": "Sandbox has no Gradle or Android SDK; run via `.github/workflows/android-build.yml`."
+    },
+    {
+      "id": 24,
+      "test": "Physical Android + Web Multi-Device Live Sync Test",
+      "classification": "real_multi_device",
+      "status": "NOT_EXECUTED",
+      "detail": "Requires two physical devices signed into the deployed Firebase project."
+    }
+  ]
+}

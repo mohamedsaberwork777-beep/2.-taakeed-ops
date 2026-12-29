@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>تأكيد أوبس — منصة إدارة الأوردرات ومساحات العمل</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --surface:#F5F6F4; --surface-dim:#ECEEEB; --surface-lowest:#FFF; --surface-low:#F0F2EF; --ink:#141C1A; --ink-secondary:#4E5B56; --border:#D8DFDA; --border-subtle:#E6EBE7; --primary:#0F6B54; --on-primary:#FFF; --primary-soft:#E0F2EC; --on-primary-soft:#0A4637; --st-ok:#13734A; --st-reject:#C02B2B; --st-noans:#C2550A; --st-delay:#9A6700; color-scheme:light; }
+    :root[data-theme="dark"] { --surface:#0E1312; --surface-dim:#0A0E0D; --surface-lowest:#161D1B; --surface-low:#1C2523; --ink:#E8EEEC; --ink-secondary:#9EADA7; --border:#2C3935; --border-subtle:#212B28; --primary:#2EB890; --on-primary:#06281E; --primary-soft:#13392E; --on-primary-soft:#A9EBD6; --st-ok:#46D194; --st-reject:#F27272; --st-noans:#F59A52; --st-delay:#EAB949; color-scheme:dark; }
+    *,*::before,*::after{box-sizing:border-box} html,body{margin:0;height:100%;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;background:var(--surface);color:var(--ink);font-size:14px}
+    [hidden]{display:none!important} .tnum{font-variant-numeric:tabular-nums} .ltr{direction:ltr;unicode-bidi:embed}
+    button,input,select{font-family:inherit;font-size:inherit;color:inherit} button{cursor:pointer;border:0;background:transparent}
+    .auth-shell{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--surface-dim)}
+    .auth-card{width:100%;max-width:400px;background:var(--surface-lowest);border:1px solid var(--border);border-radius:16px;padding:24px}
+    .layout{display:flex;height:100dvh;overflow:hidden}
+    .sidebar{width:250px;flex-shrink:0;background:var(--surface-lowest);border-inline-end:1px solid var(--border-subtle);display:flex;flex-direction:column;padding:14px 12px;gap:6px}
+    .nav-link{width:100%;min-height:42px;padding:0 12px;border-radius:12px;display:flex;align-items:center;color:var(--ink-secondary);font-weight:600;text-align:start}
+    .nav-link.is-active{background:var(--primary-soft);color:var(--on-primary-soft)}
+    .main-area{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+    .topbar{height:56px;background:var(--surface-lowest);border-bottom:1px solid var(--border-subtle);padding:0 16px;display:flex;align-items:center;justify-content:space-between}
+    .content{flex:1;overflow-y:auto;padding:16px}
+    .bottom-nav{display:none;height:64px;background:var(--surface-lowest);border-top:1px solid var(--border-subtle);grid-template-columns:repeat(5,1fr)}
+    .mobile-actions{display:none;gap:6px}@media(max-width:820px){.sidebar{display:none}.bottom-nav{display:grid}.mobile-actions{display:flex}}
+    .surface{background:var(--surface-lowest);border:1px solid var(--border-subtle);border-radius:16px;overflow:hidden;margin-bottom:14px}
+    .pad{padding:16px} .grid-ws{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+    .ws-card{background:var(--surface-lowest);border:1px solid var(--border-subtle);border-top:3px solid var(--primary);border-radius:16px;padding:14px;cursor:pointer}
+    .btn{min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-lowest);font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+    .btn-primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+    .ctrl{width:100%;min-height:40px;padding:8px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-low);margin-bottom:10px}
+    table{width:100%;border-collapse:collapse} th,td{padding:10px 12px;border-bottom:1px solid var(--border-subtle);text-align:start} th{background:var(--surface-low);font-size:12px;color:var(--ink-secondary)}
+  </style>
+</head>
+<body>
+  <div id="auth-view" class="auth-shell">
+    <div class="auth-card">
+      <h1 style="margin:0 0 6px;font-size:20px;">تأكيد أوبس</h1>
+      <p style="margin:0 0 16px;color:var(--ink-secondary);font-size:13px;">منصة إدارة الأوردرات ومساحات العمل</p>
+      <input id="login-email" class="ctrl ltr" type="email" placeholder="البريد الإلكتروني" />
+      <input id="login-pass" class="ctrl ltr" type="password" placeholder="كلمة المرور" />
+      <button type="button" class="btn btn-primary" style="width:100%;" onclick="doLogin()">تسجيل الدخول</button>
+      <div id="login-err" style="color:var(--st-reject);font-size:12.5px;margin-top:8px;" hidden></div>
+    </div>
+  </div>
+  <div id="app-view" class="layout" hidden>
+    <aside class="sidebar">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="color:var(--primary);font-size:16px;">تأكيد أوبس</strong>
+        <button type="button" class="btn" style="min-height:30px;padding:0 10px;" onclick="toggleTheme()">المظهر</button>
+      </div>
+      <select id="ws-switcher" class="ctrl" onchange="appState.activeWs=this.value;navigate(appState.view)"></select>
+      <button type="button" class="nav-link is-active" data-view="workspaces" onclick="navigate('workspaces')">مساحات العمل</button>
+      <button type="button" class="nav-link" data-view="master" onclick="navigate('master')">التقرير الإجمالي</button>
+      <button type="button" class="nav-link" data-view="reports" onclick="navigate('reports')">تقارير المساحة</button>
+      <button type="button" class="nav-link" data-view="orders" onclick="navigate('orders')">الأوردرات</button>
+      <button type="button" class="nav-link" data-view="team" onclick="navigate('team')">الفريق والصلاحيات</button>
+      <button type="button" class="btn" style="margin-top:auto;" onclick="doLogout()">تسجيل الخروج</button>
+    </aside>
+    <div class="main-area">
+      <header class="topbar"><h1 id="page-title" style="margin:0;font-size:17px;">مساحات العمل</h1><div class="mobile-actions"><button type="button" class="btn" style="min-height:34px;padding:0 10px;font-size:12px;" onclick="toggleTheme()">المظهر</button><button type="button" class="btn" style="min-height:34px;padding:0 10px;font-size:12px;" onclick="doLogout()">خروج</button></div></header>
+      <main class="content" id="view-root"></main>
+      <nav class="bottom-nav">
+        <button type="button" onclick="navigate('workspaces')">المساحات</button>
+        <button type="button" onclick="navigate('reports')">التقارير</button>
+        <button type="button" onclick="navigate('orders')">الأوردرات</button>
+        <button type="button" onclick="navigate('master')">الإجمالي</button>
+        <button type="button" onclick="navigate('team')">الفريق</button>
+      </nav>
+    </div>
+  </div>
+  <script>
+    const appState = { token: sessionStorage.getItem('taakeed_token')||'', workspaces: [], activeWs: '', view: 'workspaces' };
+    const esc = s => String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    function toggleTheme(){ const t = document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=t; localStorage.setItem('taakeed_theme',t); }
+    async function api(m,p,b){ const h={'Content-Type':'application/json'}; if(appState.token) h.Authorization='Bearer '+appState.token; const r=await fetch(p,{method:m,headers:h,body:b?JSON.stringify(b):undefined}); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||r.status); return d; }
+    async function doLogin(){ const err=document.getElementById('login-err'); err.hidden=true; try{ const res=await api('POST','/api/auth/login',{email:document.getElementById('login-email').value,password:document.getElementById('login-pass').value}); appState.token=res.access_token; sessionStorage.setItem('taakeed_token',res.access_token); await boot(); }catch(e){ err.textContent=e.message; err.hidden=false; } }
+    async function doLogout(){ try{await api('POST','/api/auth/logout');}catch(_){} sessionStorage.removeItem('taakeed_token'); appState.token=''; document.getElementById('app-view').hidden=true; document.getElementById('auth-view').hidden=false; }
+    async function boot(){ document.getElementById('auth-view').hidden=true; document.getElementById('app-view').hidden=false; const w=await api('GET','/api/workspaces'); appState.workspaces=w.items||[]; if(!appState.activeWs&&appState.workspaces.length) appState.activeWs=appState.workspaces[0].id; document.getElementById('ws-switcher').innerHTML=appState.workspaces.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join(''); navigate('workspaces'); }
+    const PAGE_TITLES={workspaces:"مساحات العمل",reports:"تقارير المساحة",orders:"إدارة الأوردرات",master:"التقرير الإجمالي",team:"الفريق والصلاحيات"}; async function navigate(v, fromPop){ appState.view=v; const pt=document.getElementById("page-title"); if(pt) pt.textContent=PAGE_TITLES[v]||"تأكيد أوبس"; if(!fromPop&&window.history&&window.location.hash!=="#"+v){ try{history.pushState({view:v},"","#"+v);}catch(_){} } document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('is-active',el.dataset.view===v)); const root=document.getElementById('view-root'); if(v==='workspaces'){ root.innerHTML=`<div class="grid-ws">${appState.workspaces.map(w=>`<div class="ws-card" style="border-top-color:${esc(w.color)}" onclick="appState.activeWs='${esc(w.id)}';navigate('reports')"><strong>${esc(w.name)}</strong><div style="color:var(--ink-secondary);font-size:12px;margin:6px 0;">${w.total_orders} أوردر • مؤكد ${w.confirmed_orders} (${w.confirmation_rate}%)</div></div>`).join('')}</div>`; } else if(v==='reports'&&appState.activeWs){ const r=await api('GET',`/api/workspaces/${appState.activeWs}/reports`); root.innerHTML=`<div class="surface pad"><strong>نسبة التأكيد: ${r.kpis.confirmation_rate}%</strong> — إجمالي: ${r.kpis.total_orders} — مؤكد: ${r.kpis.confirmed_orders} — قيمة المؤكد: ${r.kpis.confirmed_value} ج</div>`; } else if(v==='orders'&&appState.activeWs){ const o=await api('GET',`/api/workspaces/${appState.activeWs}/orders?page_size=50`); root.innerHTML=`<div class="surface"><table><thead><tr><th>العميل</th><th>الهاتف</th><th>المحافظة</th><th>الحالة</th></tr></thead><tbody>${o.items.map(x=>`<tr><td>${esc(x.customer_name)}</td><td class="ltr tnum">${esc(x.phone_normalized)}</td><td>${esc(x.governorate)}</td><td>${esc(x.status_code)}</td></tr>`).join('')}</tbody></table></div>`; } else if(v==='master'){ const m=await api('GET','/api/reports/master'); root.innerHTML=`<div class="surface pad">إجمالي كل المساحات: ${m.kpis.total_orders} أوردر — المؤكد: ${m.kpis.confirmed_orders} (${m.kpis.confirmation_rate}%)</div>`; } else if(v==='team'){ const u=await api('GET','/api/users'); root.innerHTML=`<div class="surface"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الوردية</th></tr></thead><tbody>${u.items.map(x=>`<tr><td>${esc(x.full_name)}</td><td class="ltr">${esc(x.email)}</td><td>${esc(x.shift)}</td></tr>`).join('')}</tbody></table></div>`; } }
+    if(localStorage.getItem('taakeed_theme')==='dark') document.documentElement.dataset.theme='dark';
+    window.addEventListener("popstate",()=>{ if(!appState.token) return; const h=(window.location.hash||"#workspaces").slice(1); if(PAGE_TITLES[h]&&h!==appState.view) navigate(h,true); }); if(appState.token) boot().catch(()=>doLogout());
+  </script>
+</body>
+</html>

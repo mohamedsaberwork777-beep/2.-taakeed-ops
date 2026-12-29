@@ -3,82 +3,886 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>تأكيد أوبس — منصة إدارة الأوردرات ومساحات العمل</title>
+  <meta name="theme-color" content="#F5F6F4" />
+  <title>تأكيد أوبس v2.2.0 — المنصة السحابية + Taakeed AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    :root { --surface:#F5F6F4; --surface-dim:#ECEEEB; --surface-lowest:#FFF; --surface-low:#F0F2EF; --ink:#141C1A; --ink-secondary:#4E5B56; --border:#D8DFDA; --border-subtle:#E6EBE7; --primary:#0F6B54; --on-primary:#FFF; --primary-soft:#E0F2EC; --on-primary-soft:#0A4637; --st-ok:#13734A; --st-reject:#C02B2B; --st-noans:#C2550A; --st-delay:#9A6700; color-scheme:light; }
-    :root[data-theme="dark"] { --surface:#0E1312; --surface-dim:#0A0E0D; --surface-lowest:#161D1B; --surface-low:#1C2523; --ink:#E8EEEC; --ink-secondary:#9EADA7; --border:#2C3935; --border-subtle:#212B28; --primary:#2EB890; --on-primary:#06281E; --primary-soft:#13392E; --on-primary-soft:#A9EBD6; --st-ok:#46D194; --st-reject:#F27272; --st-noans:#F59A52; --st-delay:#EAB949; color-scheme:dark; }
-    *,*::before,*::after{box-sizing:border-box} html,body{margin:0;height:100%;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;background:var(--surface);color:var(--ink);font-size:14px}
+    :root {
+      --surface:#F5F6F4; --surface-dim:#ECEEEB; --surface-lowest:#FFFFFF; --surface-low:#F0F2EF;
+      --ink:#141C1A; --ink-secondary:#4E5B56; --ink-tertiary:#73807B;
+      --border:#D8DFDA; --border-subtle:#E6EBE7;
+      --primary:#0F6B54; --primary-hover:#0B5744; --on-primary:#FFFFFF;
+      --primary-soft:#E0F2EC; --on-primary-soft:#0A4637;
+      --st-ok:#13734A; --st-ok-bg:#E3F5EC; --st-reject:#C02B2B; --st-reject-bg:#FDECEC;
+      --st-noans:#C2550A; --st-noans-bg:#FFF1E6; --st-delay:#9A6700; --st-delay-bg:#FEF6E0;
+      --st-hold:#3F4BB8; --st-hold-bg:#ECEFFE; --st-dup:#52606D; --st-dup-bg:#EDF0F3;
+      --scrim:rgba(16,24,21,.5); color-scheme:light;
+    }
+    :root[data-theme="dark"] {
+      --surface:#0E1312; --surface-dim:#0A0E0D; --surface-lowest:#161D1B; --surface-low:#1C2523;
+      --ink:#E8EEEC; --ink-secondary:#9EADA7; --ink-tertiary:#72827C;
+      --border:#2C3935; --border-subtle:#212B28;
+      --primary:#2EB890; --primary-hover:#3AC9A0; --on-primary:#06281E;
+      --primary-soft:#13392E; --on-primary-soft:#A9EBD6;
+      --st-ok:#46D194; --st-ok-bg:#112D21; --st-reject:#F27272; --st-reject-bg:#321819;
+      --st-noans:#F59A52; --st-noans-bg:#311F13; --st-delay:#EAB949; --st-delay-bg:#2E2511;
+      --st-hold:#8C98F5; --st-hold-bg:#1B1F3A; --st-dup:#9AA9B8; --st-dup-bg:#1F262C;
+      --scrim:rgba(0,0,0,.72); color-scheme:dark;
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{margin:0;height:100%;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;background:var(--surface);color:var(--ink);font-size:14px;line-height:1.55}
     [hidden]{display:none!important} .tnum{font-variant-numeric:tabular-nums} .ltr{direction:ltr;unicode-bidi:embed}
-    button,input,select{font-family:inherit;font-size:inherit;color:inherit} button{cursor:pointer;border:0;background:transparent}
+    button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+    button{cursor:pointer;border:0;background:transparent;padding:0}
     .auth-shell{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--surface-dim)}
-    .auth-card{width:100%;max-width:400px;background:var(--surface-lowest);border:1px solid var(--border);border-radius:16px;padding:24px}
+    .auth-card{width:100%;max-width:440px;background:var(--surface-lowest);border:1px solid var(--border);border-radius:18px;padding:28px 24px}
+    .google-btn{width:100%;min-height:48px;border-radius:12px;background:var(--primary);color:var(--on-primary);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px}
+    .google-btn:hover{background:var(--primary-hover)}
+    .warn-banner{background:var(--st-delay-bg);color:var(--st-delay);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:12.5px;margin-bottom:14px}
     .layout{display:flex;height:100dvh;overflow:hidden}
-    .sidebar{width:250px;flex-shrink:0;background:var(--surface-lowest);border-inline-end:1px solid var(--border-subtle);display:flex;flex-direction:column;padding:14px 12px;gap:6px}
-    .nav-link{width:100%;min-height:42px;padding:0 12px;border-radius:12px;display:flex;align-items:center;color:var(--ink-secondary);font-weight:600;text-align:start}
+    .sidebar{width:258px;flex-shrink:0;background:var(--surface-lowest);border-inline-end:1px solid var(--border-subtle);display:flex;flex-direction:column;padding:14px 12px;gap:5px;overflow-y:auto}
+    .nav-link{width:100%;min-height:40px;padding:0 12px;border-radius:12px;display:flex;align-items:center;justify-content:space-between;color:var(--ink-secondary);font-weight:600;text-align:start}
+    .nav-link:hover{background:var(--surface-low);color:var(--ink)}
     .nav-link.is-active{background:var(--primary-soft);color:var(--on-primary-soft)}
-    .main-area{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
-    .topbar{height:56px;background:var(--surface-lowest);border-bottom:1px solid var(--border-subtle);padding:0 16px;display:flex;align-items:center;justify-content:space-between}
+    .main-area{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden;position:relative}
+    .topbar{height:58px;background:var(--surface-lowest);border-bottom:1px solid var(--border-subtle);padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0}
     .content{flex:1;overflow-y:auto;padding:16px}
-    .bottom-nav{display:none;height:64px;background:var(--surface-lowest);border-top:1px solid var(--border-subtle);grid-template-columns:repeat(5,1fr)}
-    @media(max-width:820px){.sidebar{display:none}.bottom-nav{display:grid}}
+    .bottom-nav{display:none;height:64px;background:var(--surface-lowest);border-top:1px solid var(--border-subtle);grid-template-columns:repeat(5,1fr);flex-shrink:0}
+    .bottom-nav button{font-size:11px;font-weight:600;color:var(--ink-secondary)}
+    .bottom-nav button.is-active{color:var(--primary)}
+    @media(max-width:860px){.sidebar{display:none}.bottom-nav{display:grid}.content{padding:12px}}
     .surface{background:var(--surface-lowest);border:1px solid var(--border-subtle);border-radius:16px;overflow:hidden;margin-bottom:14px}
-    .pad{padding:16px} .grid-ws{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+    .pad{padding:16px}
+    .grid-ws{display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:12px}
     .ws-card{background:var(--surface-lowest);border:1px solid var(--border-subtle);border-top:3px solid var(--primary);border-radius:16px;padding:14px;cursor:pointer}
-    .btn{min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-lowest);font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+    .ws-card:hover{background:var(--surface-low)}
+    .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:1px;background:var(--border-subtle)}
+    .kpi-cell{background:var(--surface-lowest);padding:13px 10px;text-align:center}
+    .kpi-val{display:block;font-size:20px;font-weight:700}
+    .kpi-lbl{font-size:11.5px;color:var(--ink-secondary)}
+    .btn{min-height:38px;padding:0 13px;border-radius:11px;border:1px solid var(--border);background:var(--surface-lowest);font-weight:600;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+    .btn:hover{background:var(--surface-low)}
     .btn-primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+    .btn-primary:hover{background:var(--primary-hover)}
+    .btn-tonal{background:var(--primary-soft);border-color:transparent;color:var(--on-primary-soft)}
+    .btn-danger{background:var(--st-reject-bg);border-color:var(--st-reject);color:var(--st-reject)}
     .ctrl{width:100%;min-height:40px;padding:8px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-low);margin-bottom:10px}
-    table{width:100%;border-collapse:collapse} th,td{padding:10px 12px;border-bottom:1px solid var(--border-subtle);text-align:start} th{background:var(--surface-low);font-size:12px;color:var(--ink-secondary)}
+    .tag{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--surface-low);color:var(--ink-secondary);border:1px solid var(--border)}
+    .tag.ok{background:var(--st-ok-bg);color:var(--st-ok);border-color:transparent}
+    .tag.reject{background:var(--st-reject-bg);color:var(--st-reject);border-color:transparent}
+    .tag.noans{background:var(--st-noans-bg);color:var(--st-noans);border-color:transparent}
+    .tag.delay{background:var(--st-delay-bg);color:var(--st-delay);border-color:transparent}
+    .tag.hold{background:var(--st-hold-bg);color:var(--st-hold);border-color:transparent}
+    .tag.dup{background:var(--st-dup-bg);color:var(--st-dup);border-color:transparent}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px 12px;border-bottom:1px solid var(--border-subtle);text-align:start;font-size:13px}
+    th{background:var(--surface-low);font-size:12px;color:var(--ink-secondary)}
+
+    /* AI Insights & Taakeed AI Workspace */
+    .insights-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+    .insight-card{border:1px solid var(--border);border-inline-start:3px solid var(--primary);border-radius:12px;padding:12px;background:var(--surface-low)}
+    .insight-card.sev-high{border-inline-start-color:var(--st-reject)}
+    .insight-card.sev-medium{border-inline-start-color:var(--st-noans)}
+    .ai-layout{display:grid;grid-template-columns:230px 1fr;gap:12px;height:calc(100dvh - 108px);min-height:460px}
+    @media(max-width:860px){.ai-layout{grid-template-columns:1fr;height:calc(100dvh - 160px)}}
+    .ai-conv-list{background:var(--surface-lowest);border:1px solid var(--border-subtle);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+    .ai-conv-item{padding:9px 10px;border-radius:10px;border:1px solid transparent;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12.5px}
+    .ai-conv-item:hover{background:var(--surface-low)}
+    .ai-conv-item.is-active{background:var(--primary-soft);color:var(--on-primary-soft);border-color:var(--primary)}
+    .ai-chat-panel{background:var(--surface-lowest);border:1px solid var(--border-subtle);border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
+    .ai-messages{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+    .ai-msg{max-width:86%;padding:11px 14px;border-radius:14px;white-space:pre-wrap;font-size:13.5px;line-height:1.6}
+    .ai-msg.user{align-self:flex-start;background:var(--primary);color:var(--on-primary);border-bottom-right-radius:4px}
+    .ai-msg.assistant{align-self:flex-end;background:var(--surface-low);color:var(--ink);border:1px solid var(--border-subtle);border-bottom-left-radius:4px}
+    .ai-refs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+    .ai-confirm-card{margin-top:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--primary);background:var(--surface-lowest)}
+    .ai-suggestions{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px;border-top:1px solid var(--border-subtle);background:var(--surface)}
+    .ai-input-bar{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--border-subtle);background:var(--surface-lowest)}
+    .ai-fab{position:fixed;bottom:78px;inset-inline-end:18px;z-index:45;min-height:48px;padding:0 16px;border-radius:999px;background:var(--primary);color:var(--on-primary);font-weight:700;font-size:13.5px;box-shadow:0 6px 20px rgba(15,107,84,.35);display:inline-flex;align-items:center;gap:8px}
+    .ai-fab:hover{background:var(--primary-hover)}
+    @media(min-width:861px){.ai-fab{bottom:22px}}
+    .modal-bg{position:fixed;inset:0;background:var(--scrim);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
+    .modal-box{width:100%;max-width:540px;max-height:90dvh;overflow-y:auto;background:var(--surface-lowest);border:1px solid var(--border);border-radius:18px;padding:18px}
+    .toast{position:fixed;bottom:20px;inset-inline:20px;max-width:440px;margin:0 auto;background:var(--ink);color:var(--surface-lowest);padding:11px 16px;border-radius:12px;z-index:90;font-size:13px;font-weight:600}
   </style>
 </head>
 <body>
+  <!-- GMAIL AUTHENTICATION GATE -->
   <div id="auth-view" class="auth-shell">
     <div class="auth-card">
-      <h1 style="margin:0 0 6px;font-size:20px;">تأكيد أوبس</h1>
-      <p style="margin:0 0 16px;color:var(--ink-secondary);font-size:13px;">منصة إدارة الأوردرات ومساحات العمل</p>
-      <input id="login-email" class="ctrl ltr" type="email" placeholder="البريد الإلكتروني" />
-      <input id="login-pass" class="ctrl ltr" type="password" placeholder="كلمة المرور" />
-      <button type="button" class="btn btn-primary" style="width:100%;" onclick="doLogin()">تسجيل الدخول</button>
-      <div id="login-err" style="color:var(--st-reject);font-size:12.5px;margin-top:8px;" hidden></div>
+      <h1 style="margin:0 0 6px;font-size:22px;">تأكيد أوبس v2.2.0</h1>
+      <p style="margin:0 0 18px;color:var(--ink-secondary);font-size:13.5px;">
+        منصة سحابية مركزية لإدارة الأوردرات ومساحات العمل مدعومة بمساعد الأعمال <strong>Taakeed AI (Google Gemini)</strong> على خطة Firebase Spark.
+      </p>
+      <div id="config-warning" class="warn-banner" hidden>
+        <strong>إعداد Firebase مطلوب:</strong> ملف <code>frontend/firebase-config.js</code> ما زال يحتوي على قيم <code>REPLACE_</code>.
+        اتبع <code>docs/FIREBASE_SPARK_SETUP_AR.md</code> و <code>docs/TAAKEED_AI_SETUP_AR.md</code> لربط مشروعك وتفعيل Google Sign-In و Firebase AI Logic.
+      </div>
+      <button type="button" id="google-login-btn" class="google-btn">تسجيل الدخول باستخدام Gmail</button>
+      <div id="auth-error" style="color:var(--st-reject);font-size:12.5px;margin-top:10px;" hidden></div>
     </div>
   </div>
+
+  <!-- MAIN REAL-TIME CLOUD WORKSPACE SHELL -->
   <div id="app-view" class="layout" hidden>
     <aside class="sidebar">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <strong style="color:var(--primary);font-size:16px;">تأكيد أوبس</strong>
-        <button type="button" class="btn" style="min-height:30px;padding:0 10px;" onclick="toggleTheme()">المظهر</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--border-subtle);margin-bottom:6px;">
+        <strong style="color:var(--primary);font-size:17px;">تأكيد أوبس</strong>
+        <button type="button" class="btn" style="min-height:30px;padding:0 10px;font-size:12px;" id="theme-btn">المظهر</button>
       </div>
-      <select id="ws-switcher" class="ctrl" onchange="appState.activeWs=this.value;navigate(appState.view)"></select>
-      <button type="button" class="nav-link is-active" data-view="workspaces" onclick="navigate('workspaces')">مساحات العمل</button>
-      <button type="button" class="nav-link" data-view="master" onclick="navigate('master')">التقرير الإجمالي</button>
-      <button type="button" class="nav-link" data-view="reports" onclick="navigate('reports')">تقارير المساحة</button>
-      <button type="button" class="nav-link" data-view="orders" onclick="navigate('orders')">الأوردرات</button>
-      <button type="button" class="nav-link" data-view="team" onclick="navigate('team')">الفريق والصلاحيات</button>
-      <button type="button" class="btn" style="margin-top:auto;" onclick="doLogout()">تسجيل الخروج</button>
+      <select id="ws-switcher" class="ctrl" aria-label="اختيار مساحة العمل"></select>
+      <button type="button" class="nav-link is-active" data-view="workspaces"><span>مساحات العمل</span></button>
+      <button type="button" class="nav-link" data-view="reports"><span>تقارير التأكيد و AI Insights</span></button>
+      <button type="button" class="nav-link" data-view="ai"><span>Taakeed AI (المساعد الذكي)</span><span class="tag ok">Gemini</span></button>
+      <button type="button" class="nav-link" data-view="orders"><span>الأوردرات اللحظية</span><span id="orders-badge" class="tag noans tnum" hidden>0</span></button>
+      <button type="button" class="nav-link" data-view="tasks"><span>المهام التشغيلية</span></button>
+      <button type="button" class="nav-link" data-view="master"><span>التقرير الإجمالي</span></button>
+      <button type="button" class="nav-link" data-view="customers"><span>العملاء</span></button>
+      <button type="button" class="nav-link" data-view="sync"><span>Google Sheets و CSV</span></button>
+      <button type="button" class="nav-link" data-view="team"><span>الموظفون والصلاحيات</span></button>
+      <button type="button" class="nav-link" data-view="activities"><span>سجل النشاط والتدقيق</span></button>
+      <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--border-subtle);">
+        <div id="user-badge" style="font-size:12px;color:var(--ink-secondary);margin-bottom:8px;"></div>
+        <button type="button" class="btn btn-danger" style="width:100%;" id="logout-btn">تسجيل الخروج</button>
+      </div>
     </aside>
+
     <div class="main-area">
-      <header class="topbar"><h1 id="page-title" style="margin:0;font-size:17px;">مساحات العمل</h1></header>
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <h1 id="page-title" style="margin:0;font-size:17px;">مساحات العمل</h1>
+          <span id="realtime-pill" class="tag ok">متصل • مزامنة لحظية</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn" id="claim-invite-btn">قبول دعوة</button>
+          <button type="button" class="btn btn-primary" id="new-ws-btn">مساحة جديدة</button>
+        </div>
+      </header>
       <main class="content" id="view-root"></main>
       <nav class="bottom-nav">
-        <button type="button" onclick="navigate('workspaces')">المساحات</button>
-        <button type="button" onclick="navigate('reports')">التقارير</button>
-        <button type="button" onclick="navigate('orders')">الأوردرات</button>
-        <button type="button" onclick="navigate('master')">الإجمالي</button>
-        <button type="button" onclick="navigate('team')">الفريق</button>
+        <button type="button" data-view="workspaces" class="is-active">المساحات</button>
+        <button type="button" data-view="reports">التقارير</button>
+        <button type="button" data-view="orders">الأوردرات</button>
+        <button type="button" data-view="ai">Taakeed AI</button>
+        <button type="button" data-view="team">الفريق</button>
       </nav>
+      <button type="button" id="ai-fab" class="ai-fab" title="فتح Taakeed AI">Taakeed AI</button>
     </div>
   </div>
-  <script>
-    const appState = { token: sessionStorage.getItem('taakeed_token')||'', workspaces: [], activeWs: '', view: 'workspaces' };
-    const esc = s => String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    function toggleTheme(){ const t = document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=t; localStorage.setItem('taakeed_theme',t); }
-    async function api(m,p,b){ const h={'Content-Type':'application/json'}; if(appState.token) h.Authorization='Bearer '+appState.token; const r=await fetch(p,{method:m,headers:h,body:b?JSON.stringify(b):undefined}); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||r.status); return d; }
-    async function doLogin(){ const err=document.getElementById('login-err'); err.hidden=true; try{ const res=await api('POST','/api/auth/login',{email:document.getElementById('login-email').value,password:document.getElementById('login-pass').value}); appState.token=res.access_token; sessionStorage.setItem('taakeed_token',res.access_token); await boot(); }catch(e){ err.textContent=e.message; err.hidden=false; } }
-    async function doLogout(){ try{await api('POST','/api/auth/logout');}catch(_){} sessionStorage.removeItem('taakeed_token'); appState.token=''; document.getElementById('app-view').hidden=true; document.getElementById('auth-view').hidden=false; }
-    async function boot(){ document.getElementById('auth-view').hidden=true; document.getElementById('app-view').hidden=false; const w=await api('GET','/api/workspaces'); appState.workspaces=w.items||[]; if(!appState.activeWs&&appState.workspaces.length) appState.activeWs=appState.workspaces[0].id; document.getElementById('ws-switcher').innerHTML=appState.workspaces.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join(''); navigate('workspaces'); }
-    async function navigate(v){ appState.view=v; document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('is-active',el.dataset.view===v)); const root=document.getElementById('view-root'); if(v==='workspaces'){ root.innerHTML=`<div class="grid-ws">${appState.workspaces.map(w=>`<div class="ws-card" style="border-top-color:${esc(w.color)}" onclick="appState.activeWs='${esc(w.id)}';navigate('reports')"><strong>${esc(w.name)}</strong><div style="color:var(--ink-secondary);font-size:12px;margin:6px 0;">${w.total_orders} أوردر • مؤكد ${w.confirmed_orders} (${w.confirmation_rate}%)</div></div>`).join('')}</div>`; } else if(v==='reports'&&appState.activeWs){ const r=await api('GET',`/api/workspaces/${appState.activeWs}/reports`); root.innerHTML=`<div class="surface pad"><strong>نسبة التأكيد: ${r.kpis.confirmation_rate}%</strong> — إجمالي: ${r.kpis.total_orders} — مؤكد: ${r.kpis.confirmed_orders} — قيمة المؤكد: ${r.kpis.confirmed_value} ج</div>`; } else if(v==='orders'&&appState.activeWs){ const o=await api('GET',`/api/workspaces/${appState.activeWs}/orders?page_size=50`); root.innerHTML=`<div class="surface"><table><thead><tr><th>العميل</th><th>الهاتف</th><th>المحافظة</th><th>الحالة</th></tr></thead><tbody>${o.items.map(x=>`<tr><td>${esc(x.customer_name)}</td><td class="ltr tnum">${esc(x.phone_normalized)}</td><td>${esc(x.governorate)}</td><td>${esc(x.status_code)}</td></tr>`).join('')}</tbody></table></div>`; } else if(v==='master'){ const m=await api('GET','/api/reports/master'); root.innerHTML=`<div class="surface pad">إجمالي كل المساحات: ${m.kpis.total_orders} أوردر — المؤكد: ${m.kpis.confirmed_orders} (${m.kpis.confirmation_rate}%)</div>`; } else if(v==='team'){ const u=await api('GET','/api/users'); root.innerHTML=`<div class="surface"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الوردية</th></tr></thead><tbody>${u.items.map(x=>`<tr><td>${esc(x.full_name)}</td><td class="ltr">${esc(x.email)}</td><td>${esc(x.shift)}</td></tr>`).join('')}</tbody></table></div>`; } }
-    if(localStorage.getItem('taakeed_theme')==='dark') document.documentElement.dataset.theme='dark';
-    if(appState.token) boot().catch(()=>doLogout());
+
+  <div id="modal-root" class="modal-bg" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+  <input type="file" id="csv-import-input" accept=".csv,.tsv,.txt" hidden />
+
+  <script type="module">
+    import { TaakeedCloudEngine, ROLE_RANK } from "./js/firebase-engine.js";
+    import { TaakeedAiService, TAAKEED_AI_GREETING, SUGGESTED_QUESTIONS } from "./js/taakeed-ai.js";
+    import { buildDeterministicInsights } from "./js/ai-context.js";
+    import { executeConfirmedWriteTool } from "./js/ai-tools.js";
+    import {
+      STATUS_META, ROLE_LABELS_AR, computeKpis, renderWhatsAppMessage,
+      safeCsvCell, parseCsvText, normalizeEgyptPhone
+    } from "./js/egypt-domain.js";
+
+    const engine = new TaakeedCloudEngine();
+    await engine.init();
+    const aiService = new TaakeedAiService(engine.app);
+
+    const ui = {
+      user: null, workspaces: [], activeWsId: "", myMember: null,
+      orders: [], members: [], customers: [], activities: [], tasks: [],
+      aiConversations: [], activeConvId: "", aiMessages: [], aiStreamingText: "", aiBusy: false,
+      aiPendingAction: null, aiDashboardSummary: "",
+      view: "workspaces", filterStatus: "all", search: ""
+    };
+
+    const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const hasPerm = p => ui.myMember && (ui.myMember.role_code === "owner" || (ui.myMember.permissions || []).includes(p));
+    const currentWorkspace = () => ui.workspaces.find(w => w.id === ui.activeWsId) || null;
+    const buildAiCtx = () => ({
+      engine, wsId: ui.activeWsId, workspace: currentWorkspace(),
+      user: ui.user, member: ui.myMember,
+      orders: ui.orders, members: ui.members, customers: ui.customers, activities: ui.activities, tasks: ui.tasks
+    });
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.hidden = false;
+      clearTimeout(window._t); window._t = setTimeout(() => el.hidden = true, 4200);
+    }
+
+    function updateSyncPill(meta = {}) {
+      const pill = document.getElementById("realtime-pill");
+      if (!navigator.onLine) {
+        pill.textContent = "أوفلاين • محفوظ محليًا للمزامنة"; pill.className = "tag delay";
+      } else if (meta.hasPendingWrites) {
+        pill.textContent = "جاري مزامنة التعديلات..."; pill.className = "tag delay";
+      } else {
+        pill.textContent = "متصل • مزامنة لحظية"; pill.className = "tag ok";
+      }
+    }
+    window.addEventListener("online", () => updateSyncPill());
+    window.addEventListener("offline", () => updateSyncPill());
+
+    if (!engine.configured) document.getElementById("config-warning").hidden = false;
+
+    document.getElementById("google-login-btn").onclick = async () => {
+      const errEl = document.getElementById("auth-error"); errEl.hidden = true;
+      try { await engine.signInWithGoogle(); }
+      catch (e) { errEl.textContent = e.message; errEl.hidden = false; }
+    };
+    document.getElementById("logout-btn").onclick = () => engine.signOutUser();
+    document.getElementById("theme-btn").onclick = () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem("taakeed_theme", next);
+    };
+    if (localStorage.getItem("taakeed_theme") === "dark") document.documentElement.dataset.theme = "dark";
+
+    document.querySelectorAll("[data-view]").forEach(btn => { btn.onclick = () => navigate(btn.dataset.view); });
+    document.getElementById("ai-fab").onclick = () => navigate("ai");
+    document.getElementById("ws-switcher").onchange = (e) => selectWorkspace(e.target.value);
+    document.getElementById("modal-root").onclick = (e) => { if (e.target.id === "modal-root") closeModal(); };
+
+    engine.onAuthChange((user) => {
+      ui.user = user;
+      if (!user) {
+        document.getElementById("app-view").hidden = true;
+        document.getElementById("auth-view").hidden = false;
+        return;
+      }
+      document.getElementById("auth-view").hidden = true;
+      document.getElementById("app-view").hidden = false;
+      document.getElementById("user-badge").textContent = `${user.displayName || ""} (${user.email})`;
+
+      engine.subscribeWorkspaces(user.uid, (list, meta) => {
+        ui.workspaces = list;
+        updateSyncPill(meta);
+        const sel = document.getElementById("ws-switcher");
+        sel.innerHTML = list.length
+          ? list.map(w => `<option value="${esc(w.id)}"${w.id === ui.activeWsId ? " selected" : ""}>${esc(w.name)}</option>`).join("")
+          : '<option value="">لا توجد مساحات بعد</option>';
+        if ((!ui.activeWsId || !list.some(x => x.id === ui.activeWsId)) && list.length) {
+          selectWorkspace(list[0].id);
+        } else {
+          renderCurrentView();
+        }
+      }, (err) => toast("خطأ صلاحيات/اتصال: " + err.message));
+    });
+
+    function selectWorkspace(wsId) {
+      ui.activeWsId = wsId;
+      ui.activeConvId = "";
+      ui.aiMessages = [];
+      ui.aiDashboardSummary = "";
+      if (!wsId || !ui.user) { renderCurrentView(); return; }
+      engine.subscribeWorkspaceData(wsId, ui.user.uid, {
+        onMyMember: (m) => { ui.myMember = m; renderCurrentView(); },
+        onOrders: (list, meta) => {
+          ui.orders = list;
+          updateSyncPill(meta);
+          const pending = list.filter(o => (o.status_code || "new") === "new").length;
+          const b = document.getElementById("orders-badge");
+          b.textContent = pending; b.hidden = pending === 0;
+          if (["reports", "orders", "workspaces"].includes(ui.view)) renderCurrentView();
+        },
+        onMembers: (m) => { ui.members = m; if (ui.view === "team") renderCurrentView(); },
+        onCustomers: (c) => { ui.customers = c; if (ui.view === "customers") renderCurrentView(); },
+        onTasks: (t) => { ui.tasks = t; if (ui.view === "tasks" || ui.view === "reports") renderCurrentView(); },
+        onActivities: (a) => { ui.activities = a; if (ui.view === "activities") renderCurrentView(); },
+        onError: (e) => toast("تنبيه Firestore: " + e.message)
+      });
+      engine.subscribeAiConversations(wsId, ui.user.uid, (convs) => {
+        ui.aiConversations = convs;
+        if (!ui.activeConvId && convs.length) selectConversation(convs[0].id);
+        if (ui.view === "ai") renderCurrentView();
+      }, () => {});
+    }
+
+    function selectConversation(convId) {
+      ui.activeConvId = convId;
+      ui.aiPendingAction = null;
+      if (!convId || !ui.activeWsId) { ui.aiMessages = []; renderCurrentView(); return; }
+      engine.subscribeAiMessages(ui.activeWsId, convId, (msgs) => {
+        ui.aiMessages = msgs;
+        if (ui.view === "ai") renderCurrentView();
+      }, (e) => toast(e.message));
+    }
+
+    function navigate(v) {
+      ui.view = v;
+      const titles = {
+        workspaces:"مساحات العمل", reports:"تقارير التأكيد و AI Insights", ai:"Taakeed AI — مساعد الأعمال",
+        orders:"إدارة الأوردرات اللحظية", tasks:"المهام التشغيلية", master:"التقرير الإداري الإجمالي",
+        customers:"العملاء", sync:"Google Sheets و CSV", team:"الموظفون والصلاحيات", activities:"سجل النشاط والتدقيق"
+      };
+      document.getElementById("page-title").textContent = titles[v] || "تأكيد أوبس";
+      document.getElementById("ai-fab").hidden = (v === "ai");
+      document.querySelectorAll("[data-view]").forEach(el => el.classList.toggle("is-active", el.dataset.view === v));
+      renderCurrentView();
+    }
+
+    function renderCurrentView() {
+      const root = document.getElementById("view-root");
+      if (ui.view === "workspaces") renderWorkspaces(root);
+      else if (ui.view === "reports") renderReports(root);
+      else if (ui.view === "ai") renderAiWorkspace(root);
+      else if (ui.view === "orders") renderOrders(root);
+      else if (ui.view === "tasks") renderTasks(root);
+      else if (ui.view === "master") renderMasterReport(root);
+      else if (ui.view === "customers") renderCustomers(root);
+      else if (ui.view === "sync") renderSync(root);
+      else if (ui.view === "team") renderTeam(root);
+      else if (ui.view === "activities") renderActivities(root);
+    }
+
+    function renderWorkspaces(root) {
+      if (!ui.workspaces.length) {
+        root.innerHTML = `<div class="surface pad" style="text-align:center;"><h3>ابدأ بإنشاء أول مساحة عمل سحابية</h3><p style="color:var(--ink-secondary);">أي مساحة تنشئها ستظهر فورًا على موبايلك وباقي أجهزتك عند الدخول بنفس Gmail.</p><button class="btn btn-primary" id="empty-new-ws">إنشاء مساحة عمل</button></div>`;
+        document.getElementById("empty-new-ws").onclick = openNewWorkspaceModal;
+        return;
+      }
+      root.innerHTML = `<div class="grid-ws">${ui.workspaces.map(w => `
+        <div class="ws-card" style="border-top-color:${esc(w.color || "#0F6B54")}" data-open-ws="${esc(w.id)}">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong>${esc(w.name)}</strong>
+            <span class="tag ${w._pending ? "delay" : "ok"}">${w._pending ? "بانتظار المزامنة" : "متزامن"}</span>
+          </div>
+          <div style="font-size:12px;color:var(--ink-secondary);margin-bottom:8px;">${esc(w.description || "مساحة عمل معزولة")}</div>
+          <div style="font-size:11.5px;color:var(--ink-tertiary);">المعرف: <span class="ltr">${esc(w.id)}</span> • الأعضاء: ${(w.member_uids || []).length}</div>
+        </div>`).join("")}</div>`;
+      root.querySelectorAll("[data-open-ws]").forEach(el => {
+        el.onclick = () => { selectWorkspace(el.dataset.openWs); navigate("reports"); };
+      });
+    }
+
+    function renderReports(root) {
+      if (!ui.activeWsId) return navigate("workspaces");
+      const { kpis: k, insights } = buildDeterministicInsights({ orders: ui.orders, members: ui.members, tasks: ui.tasks });
+      root.innerHTML = `
+        <div class="surface">
+          <div class="kpi-grid">
+            <div class="kpi-cell"><span class="kpi-val tnum">${k.total_orders}</span><span class="kpi-lbl">الإجمالي</span></div>
+            <div class="kpi-cell"><span class="kpi-val tnum" style="color:var(--st-ok)">${k.confirmed_orders} (${k.confirmation_rate}%)</span><span class="kpi-lbl">المؤكد (صافي ${k.net_base})</span></div>
+            <div class="kpi-cell"><span class="kpi-val tnum" style="color:var(--st-ok)">${k.confirmed_value.toLocaleString("ar-EG")} ج</span><span class="kpi-lbl">قيمة المؤكد</span></div>
+            <div class="kpi-cell"><span class="kpi-val tnum" style="color:var(--st-noans)">${k.no_answer_orders}</span><span class="kpi-lbl">لا يرد</span></div>
+            <div class="kpi-cell"><span class="kpi-val tnum" style="color:var(--st-reject)">${k.rejected_orders}</span><span class="kpi-lbl">المرفوض</span></div>
+            <div class="kpi-cell"><span class="kpi-val tnum" style="color:var(--st-delay)">${k.delayed_orders}</span><span class="kpi-lbl">المؤجل</span></div>
+            <div class="kpi-cell"><span class="kpi-val tnum">${k.pending_orders}</span><span class="kpi-lbl">جديد</span></div>
+            <div class="kpi-cell"><span class="kpi-val tnum" style="color:var(--st-reject)">${k.data_issue_orders}</span><span class="kpi-lbl">أخطاء بيانات</span></div>
+          </div>
+        </div>
+
+        <!-- AI INSIGHTS DASHBOARD SECTION (On-Demand Spark-Friendly — Zero Continuous Polling) -->
+        <div class="surface pad">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;font-size:15px;">مؤشرات وتحليلات Taakeed AI</h3>
+              <span style="font-size:12px;color:var(--ink-secondary);">حقائق محسوبة مباشرة من Firestore مع إمكانية التحليل الفوري عند الطلب عبر Gemini</span>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-tonal" id="btn-run-ai-insight">تحليل فوري بـ Gemini</button>
+              <button class="btn btn-primary" id="btn-open-ai-full">فتح Taakeed AI</button>
+            </div>
+          </div>
+          ${insights.length ? `<div class="insights-grid">${insights.map(ins => `
+            <div class="insight-card sev-${esc(ins.severity)}">
+              <div style="font-weight:700;font-size:13.5px;margin-bottom:4px;">${esc(ins.title)}</div>
+              <div style="font-size:12.5px;color:var(--ink-secondary);margin-bottom:6px;"><strong>حقيقة مسجلة:</strong> ${esc(ins.fact)}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:4px;">${ins.evidence.map(e => `<span class="tag">${esc(e)}</span>`).join("")}</div>
+            </div>`).join("")}</div>` : `<div style="font-size:13px;color:var(--st-ok);">لا توجد تنبيهات تشغيلية حرجة حاليًا بناءً على البيانات المسجلة.</div>`}
+          ${ui.aiDashboardSummary ? `<div style="margin-top:12px;padding:12px;border-radius:12px;background:var(--surface-low);border:1px solid var(--border);white-space:pre-wrap;font-size:13px;"><strong>تفسير Taakeed AI (حسب الطلب):</strong>\n${esc(ui.aiDashboardSummary)}</div>` : ""}
+        </div>
+
+        <div class="surface">
+          <table><thead><tr><th>الموظف</th><th>الإجمالي</th><th>المؤكد</th><th>نسبة التأكيد</th><th>لا يرد</th><th>المرفوض</th></tr></thead>
+          <tbody>${k.by_agent.map(a => `<tr><td><strong>${esc(a.name)}</strong></td><td class="tnum">${a.total}</td><td class="tnum">${a.confirmed}</td><td class="tnum">${a.rate}%</td><td class="tnum">${a.no_answer}</td><td class="tnum">${a.rejected}</td></tr>`).join("")}</tbody></table>
+        </div>`;
+
+      document.getElementById("btn-open-ai-full").onclick = () => navigate("ai");
+      document.getElementById("btn-run-ai-insight").onclick = async () => {
+        try {
+          toast("جاري تحليل وضع مساحة العمل عبر Taakeed AI...");
+          const res = await aiService.sendMessage({
+            userText: "لخّص أهم المشاكل التشغيلية والاختناقات في مساحة العمل الحالية واديني توصيتين عمليتين بالعامية المصرية.",
+            historyMessages: [],
+            ctx: buildAiCtx()
+          });
+          ui.aiDashboardSummary = res.text;
+          renderReports(root);
+        } catch (e) { toast(e.message); }
+      };
+    }
+
+    // ==================== DEDICATED TAAKEED AI SCREEN ====================
+    function renderAiWorkspace(root) {
+      if (!ui.activeWsId) return navigate("workspaces");
+      const usedToday = ui.user ? aiService.getDailyUsage(ui.user.uid) : 0;
+      const msgsHtml = [
+        `<div class="ai-msg assistant">${esc(TAAKEED_AI_GREETING)}</div>`,
+        ...ui.aiMessages.map((m, idx) => `
+          <div class="ai-msg ${m.role === "user" ? "user" : "assistant"}">
+            <div>${esc(m.text)}</div>
+            ${(m.references && m.references.length) ? `<div class="ai-refs">${m.references.map(r => `<span class="tag ltr">${esc(r)}</span>`).join("")}</div>` : ""}
+            ${m.role === "assistant" ? `<div style="margin-top:6px;"><button class="btn" style="min-height:26px;padding:0 8px;font-size:11px;" data-copy-msg="${idx}">نسخ الرد</button></div>` : ""}
+          </div>`),
+        ui.aiStreamingText ? `<div class="ai-msg assistant">${esc(ui.aiStreamingText)}</div>` : "",
+        ui.aiPendingAction ? `
+          <div class="ai-msg assistant" style="max-width:95%;">
+            <div class="ai-confirm-card">
+              <div style="font-weight:700;margin-bottom:6px;">تأكيد تنفيذ عملية تعديل بيانات</div>
+              <div style="margin-bottom:10px;">${esc(ui.aiPendingAction.confirmation_message)}</div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-primary" id="ai-confirm-yes">تأكيد التنفيذ</button>
+                <button class="btn btn-danger" id="ai-confirm-no">إلغاء</button>
+              </div>
+            </div>
+          </div>` : ""
+      ].join("");
+
+      root.innerHTML = `
+        <div class="ai-layout">
+          <div class="ai-conv-list">
+            <button class="btn btn-primary" style="width:100%;" id="ai-new-conv">+ محادثة جديدة</button>
+            <div style="font-size:11.5px;color:var(--ink-tertiary);padding:4px 2px;">المحادثات الخاصة بك (${ui.aiConversations.length}) • استخدام اليوم: <span class="tnum">${usedToday}</span></div>
+            ${ui.aiConversations.map(c => `
+              <div class="ai-conv-item${c.id === ui.activeConvId ? " is-active" : ""}" data-conv="${esc(c.id)}">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(c.title || "محادثة")}</span>
+                <button class="btn" style="min-height:24px;padding:0 6px;font-size:11px;" data-del-conv="${esc(c.id)}" title="حذف المحادثة">×</button>
+              </div>`).join("") || '<div style="font-size:12px;color:var(--ink-secondary);padding:8px;">ابدأ سؤالك الأول لإنشاء محادثة محفوظة.</div>'}
+          </div>
+
+          <div class="ai-chat-panel">
+            <div class="ai-messages" id="ai-msgs-box">${msgsHtml}</div>
+            <div class="ai-suggestions">
+              ${SUGGESTED_QUESTIONS.map(q => `<button class="btn" style="min-height:30px;padding:0 10px;font-size:12px;" data-suggest="${esc(q)}">${esc(q)}</button>`).join("")}
+            </div>
+            <div class="ai-input-bar">
+              <input id="ai-prompt-input" class="ctrl" style="margin:0;flex:1;" placeholder="اسأل Taakeed AI بالعامية المصرية أو الإنجليزية..." ${ui.aiBusy ? "disabled" : ""} />
+              <button class="btn btn-primary" id="ai-send-btn" ${ui.aiBusy ? "disabled" : ""}>${ui.aiBusy ? "جاري التفكير..." : "إرسال"}</button>
+            </div>
+          </div>
+        </div>`;
+
+      const box = document.getElementById("ai-msgs-box");
+      if (box) box.scrollTop = box.scrollHeight;
+
+      document.getElementById("ai-new-conv").onclick = async () => {
+        const cid = await engine.createAiConversation(ui.activeWsId, ui.user, "محادثة جديدة");
+        selectConversation(cid);
+      };
+      root.querySelectorAll("[data-conv]").forEach(el => {
+        el.onclick = (e) => { if (!e.target.dataset.delConv) selectConversation(el.dataset.conv); };
+      });
+      root.querySelectorAll("[data-del-conv]").forEach(btn => {
+        btn.onclick = async (e) => {
+          e.stopPropagation();
+          if (!confirm("حذف هذه المحادثة نهائيًا؟")) return;
+          await engine.deleteAiConversation(ui.activeWsId, btn.dataset.delConv);
+          if (ui.activeConvId === btn.dataset.delConv) { ui.activeConvId = ""; ui.aiMessages = []; }
+          toast("تم حذف المحادثة");
+        };
+      });
+      root.querySelectorAll("[data-copy-msg]").forEach(btn => {
+        btn.onclick = () => {
+          const m = ui.aiMessages[Number(btn.dataset.copyMsg)];
+          if (m) navigator.clipboard?.writeText(m.text).then(() => toast("تم نسخ رد Taakeed AI"));
+        };
+      });
+      root.querySelectorAll("[data-suggest]").forEach(btn => {
+        btn.onclick = () => submitAiPrompt(btn.dataset.suggest);
+      });
+
+      const sendBtn = document.getElementById("ai-send-btn");
+      const inp = document.getElementById("ai-prompt-input");
+      sendBtn.onclick = () => submitAiPrompt(inp.value);
+      inp.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submitAiPrompt(inp.value); } };
+
+      const yesBtn = document.getElementById("ai-confirm-yes");
+      const noBtn = document.getElementById("ai-confirm-no");
+      if (yesBtn) yesBtn.onclick = async () => {
+        const act = ui.aiPendingAction;
+        ui.aiPendingAction = null;
+        const execRes = await executeConfirmedWriteTool(act.tool, act.args, buildAiCtx());
+        const replyText = execRes.ok ? `تم التنفيذ بنجاح: ${execRes.message}` : `تعذر التنفيذ: ${execRes.error}`;
+        await engine.appendAiMessage(ui.activeWsId, ui.activeConvId, ui.user, {
+          role: "assistant", text: replyText, references: execRes.reference ? [execRes.reference] : []
+        });
+        toast(replyText);
+      };
+      if (noBtn) noBtn.onclick = async () => {
+        ui.aiPendingAction = null;
+        await engine.appendAiMessage(ui.activeWsId, ui.activeConvId, ui.user, { role: "assistant", text: "تم إلغاء التنفيذ ولم يتم تعديل أي بيانات." });
+      };
+    }
+
+    async function submitAiPrompt(text) {
+      const clean = String(text || "").trim();
+      if (!clean || ui.aiBusy) return;
+      ui.aiBusy = true;
+      ui.aiStreamingText = "";
+      ui.aiPendingAction = null;
+      try {
+        if (!ui.activeConvId) {
+          ui.activeConvId = await engine.createAiConversation(ui.activeWsId, ui.user, clean.slice(0, 50));
+          selectConversation(ui.activeConvId);
+        }
+        const isFirst = ui.aiMessages.length === 0;
+        await engine.appendAiMessage(ui.activeWsId, ui.activeConvId, ui.user, {
+          role: "user", text: clean, titleIfFirst: isFirst ? clean.slice(0, 50) : ""
+        });
+        renderCurrentView();
+        const res = await aiService.sendMessage({
+          userText: clean,
+          historyMessages: ui.aiMessages,
+          ctx: buildAiCtx(),
+          onStreamChunk: (partial) => {
+            ui.aiStreamingText = partial;
+            if (ui.view === "ai") renderCurrentView();
+          }
+        });
+        ui.aiStreamingText = "";
+        ui.aiPendingAction = res.pendingAction;
+        await engine.appendAiMessage(ui.activeWsId, ui.activeConvId, ui.user, {
+          role: "assistant", text: res.text, references: res.references || []
+        });
+      } catch (e) {
+        ui.aiStreamingText = "";
+        toast(e.message);
+      } finally {
+        ui.aiBusy = false;
+        if (ui.view === "ai") renderCurrentView();
+      }
+    }
+
+    function renderOrders(root) {
+      if (!ui.activeWsId) return navigate("workspaces");
+      const q = ui.search.trim().toLowerCase();
+      const list = ui.orders.filter(o => {
+        if (ui.filterStatus !== "all" && (o.status_code || "new") !== ui.filterStatus) return false;
+        if (q && ![o.customer_name, o.phone_normalized, o.governorate, o.address].join(" ").toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const canEdit = hasPerm("orders.edit");
+      const canDel = hasPerm("orders.delete");
+      root.innerHTML = `
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          ${canEdit ? '<button class="btn btn-primary" id="add-order-btn">إضافة أوردر جديد</button>' : ''}
+          <input id="ord-search" class="ctrl" style="max-width:260px;margin:0;" value="${esc(ui.search)}" placeholder="بحث بالاسم أو الهاتف أو المحافظة..." />
+          <select id="ord-filter" class="ctrl" style="max-width:170px;margin:0;">
+            <option value="all"${ui.filterStatus==="all"?" selected":""}>كل الحالات</option>
+            ${Object.entries(STATUS_META).map(([k,m])=>`<option value="${k}"${ui.filterStatus===k?" selected":""}>${m.label}</option>`).join("")}
+          </select>
+        </div>
+        <div class="surface">
+          <table><thead><tr><th>العميل</th><th>الهاتف</th><th>المحافظة</th><th>القيمة</th><th>الحالة</th><th>إجراءات فورية</th></tr></thead>
+          <tbody>${list.map(o => {
+            const sm = STATUS_META[o.status_code || "new"] || STATUS_META.new;
+            const lockedOther = o.locked_by_uid && o.locked_by_uid !== ui.user?.uid && (o.lock_expires_at?.toMillis?.() || 0) > Date.now();
+            return `<tr>
+              <td><strong>${esc(o.customer_name)}</strong>${o._pending ? ' <span class="tag delay">محلي</span>' : ''}${lockedOther ? ` <span class="tag reject">محجوز: ${esc(o.locked_by_name)}</span>` : ''}</td>
+              <td class="ltr tnum">${esc(o.phone_normalized || o.phone_raw)}</td>
+              <td>${esc(o.governorate)}</td>
+              <td class="tnum">${o.order_value} ج</td>
+              <td><span class="tag ${sm.cls}">${sm.label}</span></td>
+              <td style="display:flex;gap:5px;flex-wrap:wrap;">
+                ${canEdit && !o.is_duplicate_locked ? `
+                  <button class="btn btn-primary" style="min-height:30px;padding:0 9px;font-size:12px;" data-st="confirmed" data-oid="${esc(o.id)}" data-ver="${o.version}">تأكيد</button>
+                  <button class="btn btn-tonal" style="min-height:30px;padding:0 9px;font-size:12px;" data-st="no_answer" data-oid="${esc(o.id)}" data-ver="${o.version}">لا يرد</button>
+                  <button class="btn" style="min-height:30px;padding:0 9px;font-size:12px;" data-st="rejected" data-oid="${esc(o.id)}" data-ver="${o.version}">رفض</button>
+                  <button class="btn" style="min-height:30px;padding:0 9px;font-size:12px;" data-wa="${esc(o.id)}">واتساب</button>
+                ` : ''}
+                ${canDel ? `<button class="btn btn-danger" style="min-height:30px;padding:0 9px;font-size:12px;" data-del="${esc(o.id)}">حذف</button>` : ''}
+              </td>
+            </tr>`;
+          }).join("") || '<tr><td colspan="6" style="text-align:center;color:var(--ink-secondary);">لا توجد أوردرات مطابقة.</td></tr>'}</tbody></table>
+        </div>`;
+      const addBtn = document.getElementById("add-order-btn");
+      if (addBtn) addBtn.onclick = openNewOrderModal;
+      document.getElementById("ord-search").oninput = (e) => { ui.search = e.target.value; renderOrders(root); };
+      document.getElementById("ord-filter").onchange = (e) => { ui.filterStatus = e.target.value; renderOrders(root); };
+      root.querySelectorAll("[data-st]").forEach(btn => {
+        btn.onclick = async () => {
+          try {
+            const cachedOrd = ui.orders.find(x => x.id === btn.dataset.oid);
+            const res = await engine.updateOrderTransactional(ui.activeWsId, btn.dataset.oid, ui.user, { status_code: btn.dataset.st }, Number(btn.dataset.ver), cachedOrd);
+            toast(res?.queuedOffline ? "تم الحفظ محليًا — ستتم المزامنة تلقائيًا فور عودة الإنترنت" : "تم التحديث لحظيًا على جميع الأجهزة");
+          } catch (e) { toast(e.message); }
+        };
+      });
+      root.querySelectorAll("[data-wa]").forEach(btn => {
+        btn.onclick = () => {
+          const o = ui.orders.find(x => x.id === btn.dataset.wa);
+          if (!o) return;
+          const tel = normalizeEgyptPhone(o.phone_raw).tel.replace(/\D/g, "");
+          window.open(`https://wa.me/${tel}?text=${encodeURIComponent(renderWhatsAppMessage(o, o.status_code === "no_answer" ? "no_answer" : "confirm"))}`, "_blank", "noopener");
+        };
+      });
+      root.querySelectorAll("[data-del]").forEach(btn => {
+        btn.onclick = async () => {
+          if (!confirm("حذف هذا الأوردر نهائيًا؟")) return;
+          try { await engine.deleteOrder(ui.activeWsId, btn.dataset.del, ui.user); toast("تم الحذف"); }
+          catch (e) { toast(e.message); }
+        };
+      });
+    }
+
+    function renderTasks(root) {
+      const canEdit = hasPerm("orders.edit");
+      root.innerHTML = `
+        ${canEdit ? `<div style="margin-bottom:12px;"><button class="btn btn-primary" id="btn-new-task">+ مهمة جديدة</button></div>` : ""}
+        <div class="surface"><table><thead><tr><th>المهمة</th><th>المسؤول</th><th>تاريخ الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead>
+        <tbody>${ui.tasks.map(t => `<tr>
+          <td><strong>${esc(t.title)}</strong><div style="font-size:11.5px;color:var(--ink-secondary)">${esc(t.description || "")}</div></td>
+          <td>${esc(t.assigned_name || "—")}</td>
+          <td class="tnum">${esc(t.due_date || "—")}</td>
+          <td><span class="tag ${t.status === "done" ? "ok" : "delay"}">${t.status === "done" ? "مكتملة" : "مفتوحة"}</span></td>
+          <td>${canEdit && t.status !== "done" ? `<button class="btn btn-primary" style="min-height:30px;padding:0 9px;font-size:12px;" data-done-task="${esc(t.id)}">إكمال</button>` : ""}</td>
+        </tr>`).join("") || '<tr><td colspan="5" style="text-align:center;">لا توجد مهام حاليًا.</td></tr>'}</tbody></table></div>`;
+      const nb = document.getElementById("btn-new-task");
+      if (nb) nb.onclick = () => {
+        openModal("إنشاء مهمة تشغيلية", `
+          <input id="nt-title" class="ctrl" placeholder="عنوان المهمة" />
+          <input id="nt-desc" class="ctrl" placeholder="التفاصيل (اختياري)" />
+          <input id="nt-due" class="ctrl ltr" type="date" value="${new Date().toISOString().slice(0,10)}" />
+          <button class="btn btn-primary" style="width:100%;" id="nt-save">حفظ المهمة</button>`);
+        document.getElementById("nt-save").onclick = async () => {
+          try {
+            await engine.createTask(ui.activeWsId, ui.user, {
+              title: document.getElementById("nt-title").value,
+              description: document.getElementById("nt-desc").value,
+              due_date: document.getElementById("nt-due").value
+            });
+            closeModal(); toast("تم إنشاء المهمة");
+          } catch (e) { toast(e.message); }
+        };
+      };
+      root.querySelectorAll("[data-done-task]").forEach(btn => {
+        btn.onclick = async () => {
+          try { await engine.updateTask(ui.activeWsId, btn.dataset.doneTask, ui.user, { status: "done" }); toast("تم إكمال المهمة"); }
+          catch (e) { toast(e.message); }
+        };
+      });
+    }
+
+    async function renderMasterReport(root) {
+      root.innerHTML = `<div class="surface pad">جاري تجميع التقرير الإجمالي من جميع المساحات المصرح لك بها...</div>`;
+      try {
+        const { allOrders, byWorkspace } = await engine.fetchExecutiveMasterData(ui.workspaces);
+        const mk = computeKpis(allOrders);
+        root.innerHTML = `
+          <div class="surface"><div class="kpi-grid">
+            <div class="kpi-cell"><span class="kpi-val tnum">${mk.total_orders}</span><span class="kpi-lbl">إجمالي كل المساحات</span></div>
+            <div class="kpi-cell"><span class="kpi-val tnum" style="color:var(--st-ok)">${mk.confirmed_orders} (${mk.confirmation_rate}%)</span><span class="kpi-lbl">المؤكد الصافي</span></div>
+            <div class="kpi-cell"><span class="kpi-val tnum" style="color:var(--st-ok)">${mk.confirmed_value.toLocaleString("ar-EG")} ج</span><span class="kpi-lbl">قيمة المؤكد</span></div>
+            <div class="kpi-cell"><span class="kpi-val tnum" style="color:var(--st-reject)">${mk.rejected_orders}</span><span class="kpi-lbl">المرفوض</span></div>
+          </div></div>
+          <div class="surface"><table><thead><tr><th>المساحة</th><th>الإجمالي</th><th>المؤكد</th><th>نسبة التأكيد</th><th>القيمة</th></tr></thead>
+          <tbody>${byWorkspace.map(x => { const wk = computeKpis(x.orders); return `<tr><td><strong>${esc(x.workspace.name)}</strong></td><td class="tnum">${wk.total_orders}</td><td class="tnum">${wk.confirmed_orders}</td><td class="tnum">${wk.confirmation_rate}%</td><td class="tnum">${wk.confirmed_value.toLocaleString("ar-EG")} ج</td></tr>`; }).join("")}</tbody></table></div>`;
+      } catch (e) { root.innerHTML = `<div class="surface pad">${esc(e.message)}</div>`; }
+    }
+
+    function renderCustomers(root) {
+      root.innerHTML = `<div class="surface"><table><thead><tr><th>العميل</th><th>الهاتف</th><th>المحافظة</th><th>إجمالي الطلبات</th><th>المؤكد</th><th>المرفوض</th></tr></thead>
+        <tbody>${ui.customers.map(c => `<tr><td><strong>${esc(c.display_name)}</strong></td><td class="ltr tnum">${esc(c.phone_normalized)}</td><td>${esc(c.governorate)}</td><td class="tnum">${c.total_orders || 0}</td><td class="tnum">${c.confirmed_orders || 0}</td><td class="tnum">${c.rejected_orders || 0}</td></tr>`).join("") || '<tr><td colspan="6" style="text-align:center;">لا يوجد عملاء بعد.</td></tr>'}</tbody></table></div>`;
+    }
+
+    function renderSync(root) {
+      const ws = currentWorkspace();
+      const savedUrl = ws?.sheet_connection?.apps_script_url || "";
+      root.innerHTML = `
+        <div class="surface pad">
+          <h3 style="margin-top:0;">ربط Google Sheets المجاني (Apps Script Bridge — بدون Blaze)</h3>
+          <input id="gs-url" class="ctrl ltr" value="${esc(savedUrl)}" placeholder="https://script.google.com/macros/s/.../exec" />
+          <input id="gs-secret" class="ctrl ltr" type="password" placeholder="كلمة السر الاختيارية في Script Properties" />
+          <button class="btn btn-primary" id="gs-pull-btn">سحب الأوردرات من Google Sheet</button>
+        </div>
+        <div class="surface pad">
+          <h3 style="margin-top:0;">استيراد وتصدير CSV</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="btn-imp-csv">استيراد ملف CSV</button>
+            <button class="btn" id="btn-exp-all">تصدير CSV (الكل)</button>
+            <button class="btn btn-tonal" id="btn-exp-ship">ملف الشحن (المؤكد فقط)</button>
+          </div>
+        </div>`;
+      document.getElementById("gs-pull-btn").onclick = async () => {
+        try {
+          const res = await engine.pullFromAppsScriptSheet(ui.activeWsId, ui.user, document.getElementById("gs-url").value.trim(), document.getElementById("gs-secret").value.trim());
+          toast(`تم سحب ${res.imported} أوردر جديد (${res.duplicates} مكرر)`);
+        } catch (e) { toast(e.message); }
+      };
+      document.getElementById("btn-imp-csv").onclick = () => document.getElementById("csv-import-input").click();
+      document.getElementById("btn-exp-all").onclick = () => downloadCsv(false);
+      document.getElementById("btn-exp-ship").onclick = () => downloadCsv(true);
+    }
+
+    document.getElementById("csv-import-input").onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !ui.activeWsId) return;
+      const rows = parseCsvText(await file.text());
+      if (rows.length < 2) return toast("الملف فارغ");
+      const h = rows[0];
+      let added = 0, dups = 0;
+      for (const r of rows.slice(1)) {
+        const obj = {}; h.forEach((k, i) => obj[k] = r[i] || "");
+        const res = await engine.createOrderAtomic(ui.activeWsId, ui.user, {
+          customer_name: obj["الاسم"] || obj["name"] || "", phone_raw: obj["رقم الهاتف"] || obj["phone"] || "",
+          governorate: obj["المحافظة"] || obj["governorate"] || "", address: obj["العنوان"] || obj["address"] || "",
+          offer_name: obj["اسم العرض"] || obj["offer"] || "بوكس أيام", quantity: obj["عدد العروض"] || obj["qty"] || 1,
+          order_value: obj["التكلفة"] || obj["cost"] || 999, source: "csv_import"
+        });
+        if (res.isDuplicate) dups++; else added++;
+      }
+      toast(`تم استيراد ${added} أوردر جديد (${dups} مكرر)`);
+    };
+
+    function downloadCsv(onlyConfirmed) {
+      const rows = onlyConfirmed ? ui.orders.filter(o => o.status_code === "confirmed" || o.status_code === "delivered") : ui.orders;
+      const headers = ["الاسم", "رقم الهاتف", "المحافظة", "العنوان", "العرض", "الكمية", "القيمة", "الحالة", "الملاحظات", "التاريخ"];
+      const lines = [headers.join(",")];
+      for (const o of rows) {
+        lines.push([o.customer_name, o.phone_normalized || o.phone_raw, o.governorate, o.address, o.offer_name, o.quantity, o.order_value, o.status_code, o.notes, o.order_date]
+          .map(v => `"${safeCsvCell(v).replaceAll('"', '""')}"`).join(","));
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" }));
+      a.download = onlyConfirmed ? "shipping_confirmed.csv" : "taakeed_orders.csv"; a.click();
+    }
+
+    function renderTeam(root) {
+      const canManage = hasPerm("employees.manage");
+      const myRank = ROLE_RANK[ui.myMember?.role_code] || 0;
+      const isOwner = ui.myMember?.role_code === "owner";
+      const assignableRoles = Object.entries(ROLE_LABELS_AR).filter(([k]) => (ROLE_RANK[k] || 0) < myRank);
+      root.innerHTML = `
+        ${canManage ? `
+          <div class="surface pad">
+            <h3 style="margin-top:0;">دعوة موظف عبر Gmail (معرف المساحة: <span class="ltr">${esc(ui.activeWsId)}</span>)</h3>
+            <div style="display:grid;grid-template-columns:1fr 160px 140px;gap:8px;">
+              <input id="inv-email" class="ctrl ltr" type="email" placeholder="employee@gmail.com" style="margin:0;" />
+              <select id="inv-role" class="ctrl" style="margin:0;">
+                ${assignableRoles.map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}
+              </select>
+              <button class="btn btn-primary" id="send-inv-btn">إصدار الدعوة</button>
+            </div>
+          </div>` : ''}
+        <div class="surface"><table><thead><tr><th>العضو</th><th>Gmail</th><th>الدور</th><th>الحالة</th><th>إدارة الدور</th></tr></thead>
+          <tbody>${ui.members.map(m => {
+            const canEditTarget = canManage && m.uid !== ui.user?.uid && (ROLE_RANK[m.role_code] || 0) < myRank;
+            return `<tr>
+              <td><strong>${esc(m.full_name)}</strong></td>
+              <td class="ltr">${esc(m.email)}</td>
+              <td><span class="tag">${esc(ROLE_LABELS_AR[m.role_code] || m.role_code)}</span></td>
+              <td><span class="tag ${m.is_active?"ok":"reject"}">${m.is_active?"نشط":"معطّل"}</span></td>
+              <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${canEditTarget ? `<select class="ctrl" style="width:auto;min-height:32px;margin:0;padding:4px 8px;" data-role-sel="${esc(m.uid)}">${assignableRoles.map(([k,l])=>`<option value="${k}"${m.role_code===k?" selected":""}>${l}</option>`).join("")}</select>` : ""}
+                ${isOwner && m.uid !== ui.user?.uid && m.is_active ? `<button class="btn btn-danger" style="min-height:30px;padding:0 8px;font-size:11.5px;" data-transfer-owner="${esc(m.uid)}">نقل الملكية</button>` : ""}
+              </td>
+            </tr>`;
+          }).join("")}</tbody></table></div>`;
+      const btn = document.getElementById("send-inv-btn");
+      if (btn) btn.onclick = async () => {
+        try {
+          const email = await engine.inviteMemberByGmail(ui.activeWsId, ui.user, ui.myMember, {
+            email: document.getElementById("inv-email").value,
+            role_code: document.getElementById("inv-role").value
+          });
+          toast(`تم إصدار دعوة محصّنة لـ ${email}`);
+        } catch (e) { toast(e.message); }
+      };
+      root.querySelectorAll("[data-role-sel]").forEach(sel => {
+        sel.onchange = async () => {
+          try { await engine.updateMemberRole(ui.activeWsId, ui.user, ui.myMember, sel.dataset.roleSel, sel.value); toast("تم تحديث الدور والصلاحيات"); }
+          catch (e) { toast(e.message); renderTeam(root); }
+        };
+      });
+      root.querySelectorAll("[data-transfer-owner]").forEach(b => {
+        b.onclick = async () => {
+          if (!confirm("تأكيد نقل ملكية مساحة العمل لهذا العضو؟ سيتحول دورك إلى Admin.")) return;
+          try { await engine.transferWorkspaceOwnership(ui.activeWsId, ui.user, b.dataset.transferOwner); toast("تم نقل الملكية ذريًا بنجاح"); }
+          catch (e) { toast(e.message); }
+        };
+      });
+    }
+
+    function renderActivities(root) {
+      root.innerHTML = `<div class="surface"><table><thead><tr><th>الموظف</th><th>نوع الحدث</th><th>الكيان</th><th>الحقول المتغيرة</th><th>المصدر</th></tr></thead>
+        <tbody>${ui.activities.map(a => `<tr>
+          <td><strong>${esc(a.actor_name)}</strong></td>
+          <td class="ltr">${esc(a.event_type || a.action || "")}</td>
+          <td class="ltr">${esc((a.entity_type || "order") + ":" + String(a.entity_id || a.order_id || "").slice(0,8))}</td>
+          <td class="ltr">${esc((a.changed_fields || []).join(", "))}</td>
+          <td><span class="tag">${esc(a.source_platform || a.source || "web")}</span></td>
+        </tr>`).join("") || '<tr><td colspan="5" style="text-align:center;">لا توجد أحداث مسجلة بعد.</td></tr>'}</tbody></table></div>`;
+    }
+
+    function openModal(title, html) {
+      const m = document.getElementById("modal-root"); m.hidden = false;
+      m.innerHTML = `<div class="modal-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><h3 style="margin:0;">${esc(title)}</h3><button class="btn" style="min-height:32px;padding:0 10px;" id="close-modal-x">إغلاق</button></div>${html}</div>`;
+      document.getElementById("close-modal-x").onclick = closeModal;
+    }
+    function closeModal() { document.getElementById("modal-root").hidden = true; }
+
+    function openNewWorkspaceModal() {
+      openModal("إنشاء مساحة عمل سحابية جديدة", `
+        <input id="nw-name" class="ctrl" placeholder="اسم مساحة العمل (مثال: عطور القاهرة)" />
+        <input id="nw-desc" class="ctrl" placeholder="وصف مختصر (اختياري)" />
+        <input id="nw-sheet" class="ctrl ltr" placeholder="رابط Apps Script للـ Google Sheet (اختياري)" />
+        <button class="btn btn-primary" style="width:100%;" id="nw-submit">إنشاء المساحة</button>`);
+      document.getElementById("nw-submit").onclick = async () => {
+        try {
+          const id = await engine.createWorkspace(ui.user, {
+            name: document.getElementById("nw-name").value,
+            description: document.getElementById("nw-desc").value,
+            sheetUrl: document.getElementById("nw-sheet").value
+          });
+          closeModal(); selectWorkspace(id); navigate("reports"); toast("تم إنشاء مساحة العمل ومزامنتها سحابيًا");
+        } catch (e) { toast(e.message); }
+      };
+    }
+
+    function openNewOrderModal() {
+      openModal("إضافة أوردر جديد (بمنع تكرار تلقائي)", `
+        <input id="no-name" class="ctrl" placeholder="اسم العميل" />
+        <input id="no-phone" class="ctrl ltr" type="tel" placeholder="01xxxxxxxxx" />
+        <input id="no-gov" class="ctrl" placeholder="المحافظة (يتم تصحيحها تلقائيًا)" />
+        <input id="no-addr" class="ctrl" placeholder="العنوان التفصيلي" />
+        <input id="no-offer" class="ctrl" value="بوكس أيام الخمس قطع 100 مل" placeholder="اسم العرض" />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <input id="no-qty" class="ctrl tnum" type="number" value="1" min="1" />
+          <input id="no-val" class="ctrl tnum" type="number" value="999" min="0" />
+        </div>
+        <button class="btn btn-primary" style="width:100%;" id="no-submit">حفظ الأوردر</button>`);
+      document.getElementById("no-submit").onclick = async () => {
+        try {
+          const res = await engine.createOrderAtomic(ui.activeWsId, ui.user, {
+            customer_name: document.getElementById("no-name").value, phone_raw: document.getElementById("no-phone").value,
+            governorate: document.getElementById("no-gov").value, address: document.getElementById("no-addr").value,
+            offer_name: document.getElementById("no-offer").value, quantity: document.getElementById("no-qty").value,
+            order_value: document.getElementById("no-val").value
+          });
+          closeModal();
+          toast(res.isDuplicate ? "تم كشف أوردر مكرر وقُفل تلقائيًا" : (res.queuedOffline ? "تم الحفظ محليًا وسيُزامن فور عودة الإنترنت" : "تمت إضافة الأوردر وظهوره لحظيًا"));
+        } catch (e) { toast(e.message); }
+      };
+    }
+
+    document.getElementById("new-ws-btn").onclick = openNewWorkspaceModal;
+    document.getElementById("claim-invite-btn").onclick = () => {
+      openModal("قبول دعوة مساحة عمل", `
+        <p style="font-size:12.5px;color:var(--ink-secondary);margin-top:0;">أدخل معرف مساحة العمل الذي أرسله لك مديرك للانضمام بحساب Gmail الحالي.</p>
+        <input id="claim-ws-id" class="ctrl ltr" placeholder="Workspace ID" />
+        <button class="btn btn-primary" style="width:100%;" id="claim-go">انضمام للمساحة</button>`);
+      document.getElementById("claim-go").onclick = async () => {
+        try {
+          const wsId = document.getElementById("claim-ws-id").value.trim();
+          await engine.claimWorkspaceInvite(wsId, ui.user);
+          closeModal(); selectWorkspace(wsId); navigate("orders"); toast("تم الانضمام للمساحة بنجاح");
+        } catch (e) { toast(e.message); }
+      };
+    };
   </script>
 </body>
 </html>
