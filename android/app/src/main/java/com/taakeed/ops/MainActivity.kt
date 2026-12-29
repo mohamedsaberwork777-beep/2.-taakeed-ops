@@ -4,7 +4,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -470,7 +472,11 @@ fun TaakeedCloudAppRoot(
                     waTarget = waTarget,
                     onSelectTheme = { wantDark -> if (wantDark != darkTheme) onToggleTheme() },
                     onSelectWaTarget = { waTarget = it },
-                    onSignOut = { repo.auth.signOut() }
+                    onSignOut = { repo.auth.signOut() },
+                    activeWsId = activeWsId,
+                    orders = orders,
+                    repo = repo,
+                    onNotify = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
                 )
             }
         }
@@ -1565,9 +1571,128 @@ private fun PrototypeSettingsScreen(
     waTarget: WhatsAppTarget,
     onSelectTheme: (Boolean) -> Unit,
     onSelectWaTarget: (WhatsAppTarget) -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    activeWsId: String,
+    orders: List<CloudOrder>,
+    repo: FirebaseCloudRepository,
+    onNotify: (String) -> Unit
 ) {
     val c = LocalTaakeedColors.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    fun parseCsvLine(line: String): List<String> {
+        val result = mutableListOf<String>()
+        val cur = StringBuilder()
+        var inQuotes = false
+        var i = 0
+        while (i < line.length) {
+            val ch = line[i]
+            when {
+                ch == '"' && inQuotes && i + 1 < line.length && line[i + 1] == '"' -> { cur.append('"'); i++ }
+                ch == '"' -> inQuotes = !inQuotes
+                ch == ',' && !inQuotes -> { result.add(cur.toString().trim()); cur.clear() }
+                else -> cur.append(ch)
+            }
+            i++
+        }
+        result.add(cur.toString().trim())
+        return result
+    }
+
+    fun escCsv(v: Any?): String {
+        val s = (v?.toString() ?: "").replace("\"", "\"\"")
+        val safe = if (s.startsWith("=") || s.startsWith("+") || s.startsWith("-") || s.startsWith("@")) "'$s" else s
+        return "\"$safe\""
+    }
+
+    fun escHtml(v: Any?): String = (v?.toString() ?: "")
+        .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+
+    val importCsvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        if (activeWsId.isBlank()) {
+            onNotify("اختر مساحة عمل أولًا من تبويب المساحات")
+            return@rememberLauncherForActivityResult
+        }
+        scope.launch {
+            try {
+                val raw = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+                val text = raw.removePrefix("\uFEFF")
+                val lines = text.split(Regex("\\r?\\n")).filter { it.isNotBlank() }
+                if (lines.size < 2) {
+                    onNotify("الملف فارغ")
+                    return@launch
+                }
+                val headers = parseCsvLine(lines.first()).map { it.lowercase() }
+                fun col(row: List<String>, vararg keys: String): String {
+                    for (k in keys) {
+                        val idx = headers.indexOfFirst { it == k.lowercase() }
+                        if (idx >= 0 && idx < row.size) return row[idx]
+                    }
+                    return ""
+                }
+                var added = 0
+                var dups = 0
+                for (ln in lines.drop(1)) {
+                    val r = parseCsvLine(ln)
+                    val name = col(r, "الاسم", "name")
+                    val phone = col(r, "رقم الهاتف", "phone")
+                    if (name.isBlank() && phone.isBlank()) continue
+                    val gov = col(r, "المحافظة", "governorate")
+                    val addr = col(r, "العنوان", "address")
+                    val offer = col(r, "اسم العرض", "العرض", "offer").ifBlank { "بوكس أيام" }
+                    val qty = col(r, "عدد العروض", "الكمية", "qty").toIntOrNull() ?: 1
+                    val cost = col(r, "التكلفة", "القيمة", "cost").toDoubleOrNull() ?: 999.0
+                    val res = repo.createOrderAtomic(activeWsId, name, phone, gov, addr, offer, qty, cost, LocalDate.now().toString())
+                    if (res.isDuplicate) dups++ else added++
+                }
+                onNotify("تم استيراد $added أوردر جديد ($dups مكرر)")
+            } catch (e: Exception) {
+                onNotify("فشل استيراد الملف: ${e.localizedMessage ?: "خطأ"}")
+            }
+        }
+    }
+
+    val exportCsvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            try {
+                val headers = listOf("الاسم", "رقم الهاتف", "المحافظة", "العنوان", "العرض", "الكمية", "القيمة", "الحالة", "الملاحظات", "التاريخ")
+                val sb = StringBuilder("\uFEFF").append(headers.joinToString(",")).append("\n")
+                for (o in orders) {
+                    sb.append(
+                        listOf(o.customerName, o.phoneNormalized.ifBlank { o.phoneRaw }, o.governorate, o.address, o.offerName, o.quantity, o.orderValue, o.statusCode, o.notes, o.orderDate)
+                            .joinToString(",") { escCsv(it) }
+                    ).append("\n")
+                }
+                context.contentResolver.openOutputStream(uri)?.use { it.write(sb.toString().toByteArray(Charsets.UTF_8)) }
+                onNotify("تم حفظ ملف CSV (${orders.size} أوردر)")
+            } catch (e: Exception) {
+                onNotify("فشل التصدير: ${e.localizedMessage ?: "خطأ"}")
+            }
+        }
+    }
+
+    val exportExcelLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.ms-excel")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            try {
+                val headers = listOf("الاسم", "رقم الهاتف", "المحافظة", "العنوان", "العرض", "الكمية", "القيمة", "الحالة", "الملاحظات", "التاريخ")
+                val th = headers.joinToString("") { "<th style=\"background:#0f766e;color:#fff;padding:6px 10px;border:1px solid #cbd5e1;\">${escHtml(it)}</th>" }
+                val trs = orders.joinToString("") { o ->
+                    val cells = listOf(o.customerName, o.phoneNormalized.ifBlank { o.phoneRaw }, o.governorate, o.address, o.offerName, o.quantity, o.orderValue, o.statusCode, o.notes, o.orderDate)
+                        .joinToString("") { "<td style=\"padding:5px 8px;border:1px solid #cbd5e1;\">${escHtml(it)}</td>" }
+                    "<tr>$cells</tr>"
+                }
+                val html = "\uFEFF<html dir=\"rtl\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:x=\"urn:schemas-microsoft-com:office:excel\"><head><meta charset=\"utf-8\"></head><body><table border=\"1\"><thead><tr>$th</tr></thead><tbody>$trs</tbody></table></body></html>"
+                context.contentResolver.openOutputStream(uri)?.use { it.write(html.toByteArray(Charsets.UTF_8)) }
+                onNotify("تم حفظ ملف Excel (${orders.size} أوردر)")
+            } catch (e: Exception) {
+                onNotify("فشل التصدير: ${e.localizedMessage ?: "خطأ"}")
+            }
+        }
+    }
     val waOptions = listOf(
         WhatsAppTarget.BUSINESS_CLONE_CHOOSER to "واتساب بيزنس (النسخة / قائمة الجهاز)",
         WhatsAppTarget.WHATSAPP_BUSINESS to "واتساب بيزنس (الأصلي)",
@@ -1599,6 +1724,30 @@ private fun PrototypeSettingsScreen(
                     selectedKey = if (darkTheme) "dark" else "light",
                     onSelect = { onSelectTheme(it == "dark") }
                 )
+            }
+        }
+
+        SectionTitleRow("ملفات CSV و Excel")
+        SurfaceBox {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { importCsvLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "*/*")) },
+                    colors = ButtonDefaults.buttonColors(containerColor = c.primary, contentColor = c.onPrimary),
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                    shape = RoundedCornerShape(10.dp)
+                ) { Text("استيراد ملف CSV", fontWeight = FontWeight.Bold) }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { exportCsvLauncher.launch("taakeed_orders.csv") },
+                        modifier = Modifier.weight(1f).height(42.dp),
+                        shape = RoundedCornerShape(10.dp)
+                    ) { Text("تصدير CSV", fontSize = 12.5.sp) }
+                    OutlinedButton(
+                        onClick = { exportExcelLauncher.launch("taakeed_orders.xls") },
+                        modifier = Modifier.weight(1f).height(42.dp),
+                        shape = RoundedCornerShape(10.dp)
+                    ) { Text("تصدير Excel", fontSize = 12.5.sp) }
+                }
             }
         }
 

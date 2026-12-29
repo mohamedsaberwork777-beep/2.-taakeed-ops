@@ -704,7 +704,9 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-primary" id="btn-imp-csv">استيراد ملف CSV</button>
             <button class="btn" id="btn-exp-all">تصدير CSV (الكل)</button>
-            <button class="btn btn-tonal" id="btn-exp-ship">ملف الشحن (المؤكد فقط)</button>
+            <button class="btn btn-tonal" id="btn-exp-ship">CSV للشحن (المؤكد)</button>
+            <button class="btn btn-primary" id="btn-exp-xls-all">تصدير Excel (الكل)</button>
+            <button class="btn btn-tonal" id="btn-exp-xls-ship">Excel للشحن (المؤكد)</button>
           </div>
         </div>`;
       document.getElementById("gs-pull-btn").onclick = async () => {
@@ -716,6 +718,8 @@
       document.getElementById("btn-imp-csv").onclick = () => document.getElementById("csv-import-input").click();
       document.getElementById("btn-exp-all").onclick = () => downloadCsv(false);
       document.getElementById("btn-exp-ship").onclick = () => downloadCsv(true);
+      document.getElementById("btn-exp-xls-all").onclick = () => downloadExcel(false);
+      document.getElementById("btn-exp-xls-ship").onclick = () => downloadExcel(true);
     }
 
     document.getElementById("csv-import-input").onchange = async (e) => {
@@ -749,6 +753,20 @@
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" }));
       a.download = onlyConfirmed ? "shipping_confirmed.csv" : "taakeed_orders.csv"; a.click();
+    }
+
+    function downloadExcel(onlyConfirmed) {
+      const rows = onlyConfirmed ? ui.orders.filter(o => o.status_code === "confirmed" || o.status_code === "delivered") : ui.orders;
+      const headers = ["الاسم", "رقم الهاتف", "المحافظة", "العنوان", "العرض", "الكمية", "القيمة", "الحالة", "الملاحظات", "التاريخ"];
+      const th = headers.map(h => `<th style="background:#0f766e;color:#fff;padding:6px 10px;border:1px solid #cbd5e1;">${esc(h)}</th>`).join("");
+      const trs = rows.map(o => `<tr>${
+        [o.customer_name, o.phone_normalized || o.phone_raw, o.governorate, o.address, o.offer_name, o.quantity, o.order_value, o.status_code, o.notes, o.order_date]
+          .map(v => `<td style="padding:5px 8px;border:1px solid #cbd5e1;">${esc(safeCsvCell(v))}</td>`).join("")
+      }</tr>`).join("");
+      const html = `<html dir="rtl" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1"><thead><tr>${th}</tr></thead><tbody>${trs}</tbody></table></body></html>`;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + html], { type: "application/vnd.ms-excel;charset=utf-8;" }));
+      a.download = onlyConfirmed ? "shipping_confirmed.xls" : "taakeed_orders.xls"; a.click();
     }
 
     function renderTeam(root) {
