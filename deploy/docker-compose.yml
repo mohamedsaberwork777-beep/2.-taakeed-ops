@@ -1,0 +1,28 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: taakeed_ops
+      POSTGRES_USER: taakeed
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ../backend/migrations/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taakeed -d taakeed_ops"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  api:
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    restart: unless-stopped
+    depends_on: { postgres: { condition: service_healthy } }
+    ports: ["8080:8080"]
+    environment:
+      PORT: 8080
+      DATABASE_URL: postgresql://taakeed:${POSTGRES_PASSWORD}@postgres:5432/taakeed_ops
+      TAAKEED_SECRET_KEY: ${TAAKEED_SECRET_KEY:?Set TAAKEED_SECRET_KEY}
+      TAAKEED_ENCRYPTION_KEY: ${TAAKEED_ENCRYPTION_KEY:?Set TAAKEED_ENCRYPTION_KEY}
+    volumes: [app_data:/app/data]
+volumes: { pg_data: {}, app_data: {} }

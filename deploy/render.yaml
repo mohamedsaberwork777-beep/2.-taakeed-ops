@@ -1,0 +1,40 @@
+# Taakeed Ops — Render Blueprint (Staging Environment — Frankfurt)
+# Docs: https://render.com/docs/blueprint-spec
+# IMPORTANT: Do NOT put secret values in this file. Render prompts for `sync: false` secrets securely in the dashboard.
+services:
+  - type: web
+    name: taakeed-ops-staging
+    runtime: docker
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    region: frankfurt
+    plan: starter
+    branch: staging
+    autoDeploy: true
+    healthCheckPath: /api/health
+    envVars:
+      - key: TAAKEED_ENV
+        value: staging
+      - key: TAAKEED_ENFORCE_HTTPS
+        value: "true"
+      - key: TAAKEED_SECRET_KEY
+        generateValue: true
+      - key: TAAKEED_ENCRYPTION_KEY
+        sync: false
+      - key: GOOGLE_OAUTH_CLIENT_ID
+        sync: false
+      - key: GOOGLE_OAUTH_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_OAUTH_REDIRECT_URI
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: taakeed-ops-staging-db
+          property: connectionString
+
+databases:
+  - name: taakeed-ops-staging-db
+    databaseName: taakeed_ops_staging
+    user: taakeed_staging
+    region: frankfurt
+    plan: basic-256mb

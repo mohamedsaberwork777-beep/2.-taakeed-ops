@@ -1,0 +1,264 @@
+{
+  "version": "1.1.0",
+  "executed_at_utc": "2026-12-29T18:10:30Z",
+  "suites": [
+    {
+      "suite": "A-Auth",
+      "test": "Unauthenticated API request blocked (401)",
+      "status": "PASS",
+      "detail": "HTTP 401"
+    },
+    {
+      "suite": "A-Auth",
+      "test": "Security headers present (nosniff, DENY, CSP)",
+      "status": "PASS",
+      "detail": "headers verified"
+    },
+    {
+      "suite": "A-Auth",
+      "test": "Bootstrap succeeds once (201) then locks permanently (403)",
+      "status": "PASS",
+      "detail": "first=201, second=403"
+    },
+    {
+      "suite": "A-Auth",
+      "test": "Brute-force lockout enforced after 5 failed attempts (423)",
+      "status": "PASS",
+      "detail": "HTTP 423"
+    },
+    {
+      "suite": "A-Auth",
+      "test": "Password reset clears lockout & updates hash",
+      "status": "PASS",
+      "detail": "HTTP 200"
+    },
+    {
+      "suite": "A-Auth",
+      "test": "Valid login returns signed JWT",
+      "status": "PASS",
+      "detail": "HTTP 200"
+    },
+    {
+      "suite": "A-Auth",
+      "test": "Logout revokes session immediately (401)",
+      "status": "PASS",
+      "detail": "before=200, after=401"
+    },
+    {
+      "suite": "B-Workspaces",
+      "test": "Wizard CSV preview maps headers & validates rows",
+      "status": "PASS",
+      "detail": "valid=1, issues=1"
+    },
+    {
+      "suite": "B-Workspaces",
+      "test": "Create 3 workspaces + clone statuses & templates",
+      "status": "PASS",
+      "detail": "3 workspaces active"
+    },
+    {
+      "suite": "B-Workspaces",
+      "test": "3 Workspaces bound to 3 distinct Sheets sync independently without cross-contamination",
+      "status": "PASS",
+      "detail": "WS-A=confirmed, WS-B=new (same phone isolated!), WS-C=rejected"
+    },
+    {
+      "suite": "B-Workspaces",
+      "test": "Archive/Restore & Workspace Manager overview metrics accurate",
+      "status": "PASS",
+      "detail": "total_ws=3, orders=3"
+    },
+    {
+      "suite": "C-Isolation",
+      "test": "8 cross-workspace attack vectors ALL blocked (403/404)",
+      "status": "PASS",
+      "detail": "codes=[403, 403, 403, 403, 403, 403, 403, 404]"
+    },
+    {
+      "suite": "C-Isolation",
+      "test": "RBAC enforces Viewer read-only boundaries on server",
+      "status": "PASS",
+      "detail": "rep=200, edit=403, master=403"
+    },
+    {
+      "suite": "D-Orders",
+      "test": "Auto-normalizes Egypt phone (010...) & Governorate (القاهرة)",
+      "status": "PASS",
+      "detail": "phone=01000000123, gov=القاهرة"
+    },
+    {
+      "suite": "D-Orders",
+      "test": "Same-workspace duplicate auto-locked (status=duplicate)",
+      "status": "PASS",
+      "detail": "locked=True"
+    },
+    {
+      "suite": "D-Orders",
+      "test": "Multi-user lock & collision detection prevents overwrite (409)",
+      "status": "PASS",
+      "detail": "codes=[200, 409, 409]"
+    },
+    {
+      "suite": "D-Orders",
+      "test": "Optimistic concurrency rejects stale version edit (409)",
+      "status": "PASS",
+      "detail": "v=2, stale=409"
+    },
+    {
+      "suite": "D-Orders",
+      "test": "Custom status transition rule enforced (400)",
+      "status": "PASS",
+      "detail": "HTTP 400"
+    },
+    {
+      "suite": "D-Orders",
+      "test": "Workload auto-distribute + Gender-aware WhatsApp (أستاذة)",
+      "status": "PASS",
+      "detail": "assigned=1"
+    },
+    {
+      "suite": "E-Reports",
+      "test": "Master Report aggregates all 3 workspaces cleanly with zero double-counting",
+      "status": "PASS",
+      "detail": "master=7, ws_sum=7 (A=5, B=1, C=1)"
+    },
+    {
+      "suite": "E-Reports",
+      "test": "Drill-down returns exact confirmed order count",
+      "status": "PASS",
+      "detail": "drill=2, kpi=2"
+    },
+    {
+      "suite": "E-Reports",
+      "test": "Binary PDF report & XLSX orders export valid",
+      "status": "PASS",
+      "detail": "pdf=1759B, xlsx=5604B"
+    },
+    {
+      "suite": "F-Sync",
+      "test": "Root-cause FK constraint stays strictly ENFORCED (PRAGMA foreign_keys=1)",
+      "status": "PASS",
+      "detail": "fk_on=1, orphan_rejected=True"
+    },
+    {
+      "suite": "F-Sync",
+      "test": "Google OAuth tokens encrypted at rest via Fernet",
+      "status": "PASS",
+      "detail": "Fernet verified"
+    },
+    {
+      "suite": "F-Sync",
+      "test": "Google OAuth start handles unconfigured secrets gracefully & rejects tampered state (400)",
+      "status": "PASS",
+      "detail": "start=200, tampered_cb=400"
+    },
+    {
+      "suite": "F-Sync",
+      "test": "Column drift + FK-linked sync_logs + Conflict Center + 429 Backoff",
+      "status": "PASS",
+      "detail": "logs=3, conflicts=1, backoff=2.87s"
+    },
+    {
+      "suite": "F-Sync",
+      "test": "Offline mobile batch applies valid edits & isolates version conflicts",
+      "status": "PASS",
+      "detail": "applied=1, conflicts=1"
+    },
+    {
+      "suite": "G-Security",
+      "test": "SQL Injection neutralized via parameterized queries",
+      "status": "PASS",
+      "detail": "orders_intact=7"
+    },
+    {
+      "suite": "G-Security",
+      "test": "XSS stripped & CSV Formula Injection escaped (')",
+      "status": "PASS",
+      "detail": "XSS & Formula Injection blocked"
+    },
+    {
+      "suite": "G-Security",
+      "test": "Malicious upload (.exe + path traversal) rejected (400)",
+      "status": "PASS",
+      "detail": "HTTP 400"
+    },
+    {
+      "suite": "G-Security",
+      "test": "Rate Limiter enforces HTTP 429 on flood",
+      "status": "PASS",
+      "detail": "429 triggered at 180 req/min"
+    },
+    {
+      "suite": "G-Security",
+      "test": "Pre-GitHub Secret & Real-Customer-Data Scanner clean (0 leaks)",
+      "status": "PASS",
+      "detail": "scanned=53, leaks=0"
+    },
+    {
+      "suite": "H-Backup",
+      "test": "Backup (SHA-256) & Atomic Restore recovers orders, statuses, history, templates & preserves FK + WS-B",
+      "status": "PASS",
+      "detail": "orders=6, statuses=14, hist=3, tpls=3, fk_errors=0"
+    },
+    {
+      "suite": "H-Postgres",
+      "test": "PostgreSQL 16 migration has exact 33-table parity + SQL dialect translator verified",
+      "status": "PASS",
+      "detail": "tables=33"
+    },
+    {
+      "suite": "H-LiveHTTP",
+      "test": "Live HTTP server serves /api/health (with DB metadata) & RTL Web App",
+      "status": "PASS",
+      "detail": "port=58955, engine=sqlite"
+    },
+    {
+      "suite": "I-Performance",
+      "test": "50,000 orders report computes accurately in < 500ms",
+      "status": "PASS",
+      "detail": "report=280.35ms, filter=50.21ms, search=99.95ms, db=45.73MB, ram=35.42MB"
+    }
+  ],
+  "benchmarks": {
+    "1000": {
+      "insert_batch_ms": 215.0,
+      "filtered_list_ms": 6.77,
+      "search_ms": 2.26,
+      "full_report_ms": 4.0,
+      "db_size_mb": 1.31,
+      "peak_ram_mb": 1.07,
+      "report_total_verified": 1000,
+      "filtered_page_len": 50,
+      "search_hits": 1
+    },
+    "10000": {
+      "insert_batch_ms": 2233.1,
+      "filtered_list_ms": 9.06,
+      "search_ms": 30.74,
+      "full_report_ms": 64.5,
+      "db_size_mb": 9.47,
+      "peak_ram_mb": 8.25,
+      "report_total_verified": 10000,
+      "filtered_page_len": 50,
+      "search_hits": 1
+    },
+    "50000": {
+      "insert_batch_ms": 10348.9,
+      "filtered_list_ms": 50.21,
+      "search_ms": 99.95,
+      "full_report_ms": 280.35,
+      "db_size_mb": 45.73,
+      "peak_ram_mb": 35.42,
+      "report_total_verified": 50000,
+      "filtered_page_len": 50,
+      "search_hits": 1
+    }
+  },
+  "secret_scan": {
+    "files_scanned": 53,
+    "leaks_found": []
+  },
+  "passed": 36,
+  "failed": 0,
+  "errors": []
+}
