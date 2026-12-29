@@ -49,6 +49,7 @@ jobs:
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
         run: |
           trap 'rm -f app/google-services.json' EXIT
+          gradle signingReport --no-daemon | grep -E "Variant:|SHA1:|SHA-256:|Config:" || true
           gradle assembleDebug --no-daemon
 
       - name: Upload Cloud Debug APK Artifact
