@@ -117,21 +117,28 @@ service cloud.firestore {
       return isActiveMember(wsId) && (memberData(wsId).role_code in allowedRoles);
     }
 
+    function isOwnerByEmail() {
+      return isSignedIn()
+        && authEmailLower() in ['hamosaber777@gmail.com', 'mohamedsaberwork777@gmail.com'];
+    }
+
     function hasPerm(wsId, perm) {
-      return (
-        exists(wsPath(wsId))
-        && get(wsPath(wsId)).data.owner_uid == request.auth.uid
-      ) || (
-        isActiveMember(wsId)
-        && (
-          memberData(wsId).role_code == 'owner'
-          || (
-            memberData(wsId).permissions is list
-            && perm in memberData(wsId).permissions
-            && perm in canonicalPermissions(memberData(wsId).role_code)
+      return isOwnerByEmail()
+        || (
+          isSignedIn()
+          && exists(wsPath(wsId))
+          && get(wsPath(wsId)).data.owner_uid == request.auth.uid
+        ) || (
+          isActiveMember(wsId)
+          && (
+            memberData(wsId).role_code == 'owner'
+            || (
+              memberData(wsId).permissions is list
+              && perm in memberData(wsId).permissions
+              && perm in canonicalPermissions(memberData(wsId).role_code)
+            )
           )
-        )
-      );
+        );
     }
 
     function hasPendingInvite(wsId) {
@@ -463,7 +470,7 @@ service cloud.firestore {
       // FINDING 4 FIX: Allowlisted event_types, role-gated admin events, schema + request.time validation, append-only
       match /activities/{actId} {
         allow read: if hasPerm(wsId, 'orders.view') || hasPerm(wsId, 'audit.view');
-        allow create: if (isActiveMember(wsId) || (exists(wsPath(wsId)) && get(wsPath(wsId)).data.owner_uid == request.auth.uid))
+        allow create: if (isOwnerByEmail() || isActiveMember(wsId) || (isSignedIn() && exists(wsPath(wsId)) && get(wsPath(wsId)).data.owner_uid == request.auth.uid))
           && request.resource.data.workspace_id == wsId
           && request.resource.data.actor_uid == request.auth.uid
           && request.resource.data.event_type is string
