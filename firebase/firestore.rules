@@ -118,7 +118,11 @@ service cloud.firestore {
     }
 
     function hasPerm(wsId, perm) {
-      return isActiveMember(wsId)
+      return (
+        exists(wsPath(wsId))
+        && get(wsPath(wsId)).data.owner_uid == request.auth.uid
+      ) || (
+        isActiveMember(wsId)
         && (
           memberData(wsId).role_code == 'owner'
           || (
@@ -126,7 +130,8 @@ service cloud.firestore {
             && perm in memberData(wsId).permissions
             && perm in canonicalPermissions(memberData(wsId).role_code)
           )
-        );
+        )
+      );
     }
 
     function hasPendingInvite(wsId) {
@@ -458,7 +463,7 @@ service cloud.firestore {
       // FINDING 4 FIX: Allowlisted event_types, role-gated admin events, schema + request.time validation, append-only
       match /activities/{actId} {
         allow read: if hasPerm(wsId, 'orders.view') || hasPerm(wsId, 'audit.view');
-        allow create: if isActiveMember(wsId)
+        allow create: if (isActiveMember(wsId) || (exists(wsPath(wsId)) && get(wsPath(wsId)).data.owner_uid == request.auth.uid))
           && request.resource.data.workspace_id == wsId
           && request.resource.data.actor_uid == request.auth.uid
           && request.resource.data.event_type is string
